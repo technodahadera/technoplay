@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>תפוס את החללית · טכנופליי</title>
+  <link rel="stylesheet" href="../../css/shared.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="icon" href="../../assets/logo.png">
+</head>
+<body class="game-page">
+  <div class="game-shell">
+    <header class="game-top">
+      <div class="game-title-wrap">
+        <img class="logo-mini" src="../../assets/logo.png" alt="טכנודע">
+        <h1>תפוס את החללית</h1>
+      </div>
+      <div class="hud">
+        <span class="hud-chip" id="hud-score">ניקוד: 0</span>
+        <span class="hud-chip" id="hud-lives">חיים: 3</span>
+        <span class="hud-chip" id="hud-level">שלב: 1</span>
+        <span class="hud-chip" id="hud-combo">קומבו: 0</span>
+        <span class="hud-chip" id="hud-best">שיא: 0</span>
+      </div>
+      <div class="game-actions">
+        <button class="btn" id="btn-pause" type="button">השהיה</button>
+        <button class="btn" id="btn-restart" type="button">התחלה מחדש</button>
+        <button class="btn" id="btn-mute" type="button">🔊 סאונד</button>
+        <button class="btn btn-home" id="btn-home" type="button">חזרה לבית</button>
+      </div>
+    </header>
+    <div class="stage-wrap">
+      <canvas id="game" width="1280" height="720"></canvas>
+      <div class="touch-pad">
+        <button type="button" id="touch-left" aria-label="שמאלה">◀</button>
+        <button type="button" id="touch-right" aria-label="ימינה">▶</button>
+      </div>
+
+      <div class="overlay show" id="overlay-start">
+        <div class="panel">
+          <h2>תפוס את החללית</h2>
+          <p>הזיזו את הרחפת עם החצים, A/D או העכבר. תפסו חלליות, כוכבים ובונוסים, והתחמקו ממטאורים. קומבו מעלה את הניקוד!</p>
+          <p>בחרו רמה:</p>
+          <div class="diff-row">
+            <button class="diff-btn diff-easy" data-diff="easy" type="button">קל<br><small>כיתות ג׳–ד׳</small></button>
+            <button class="diff-btn diff-mid" data-diff="mid" type="button">בינוני</button>
+            <button class="diff-btn diff-hard" data-diff="hard" type="button">מאתגר<br><small>כיתות ה׳–ו׳</small></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="overlay-pause">
+        <div class="panel">
+          <h2>המשחק מושהה</h2>
+          <p>אפשר להמשיך, להתחיל מחדש או לחזור לדף הבית.</p>
+          <div class="panel-actions">
+            <button class="btn btn-primary" id="btn-resume" type="button">המשך</button>
+            <button class="btn" id="btn-restart-2" type="button">התחלה מחדש</button>
+            <button class="btn btn-home" id="btn-home-2" type="button">חזרה לבית</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="overlay-fact">
+        <div class="panel">
+          <h2>עובדת חלל קצרה</h2>
+          <div class="fact-box" id="fact-text"></div>
+          <div class="panel-actions">
+            <button class="btn btn-primary" id="btn-fact" type="button">ממשיכים לשלב הבא</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="overlay-over">
+        <div class="panel">
+          <h2>נגמרו החיים</h2>
+          <p id="over-text"></p>
+          <div class="panel-actions">
+            <button class="btn btn-primary" id="btn-again" type="button">עוד סיבוב</button>
+            <button class="btn btn-home" id="btn-home-3" type="button">חזרה לבית</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../js/storage.js"></script>
+  <script src="../../js/audio.js"></script>
+  <script src="../../js/shared.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
