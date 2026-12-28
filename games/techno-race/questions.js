@@ -38,50 +38,57 @@
       { q: "מה מזיזים כדי להזיז את הסמן?", a: "עכבר", w: ["מדפסת", "מיקרופון"] },
       { q: "איפה רואים את התמונה של המחשב?", a: "מסך", w: ["מקלדת", "סוללה"] },
       { q: "איזה מכשיר מדפיס דפים?", a: "מדפסת", w: ["מצלמה", "רמקול"] },
-      { q: "מה שומר קבצים גם אחרי כיבוי?", a: "דיסק", w: ["מסך", "עכבר"] }
+      { q: "במה שומעים צלילים מהמחשב?", a: "רמקול", w: ["מקלדת", "עכבר"] }
     ],
     mid: [
-      { q: "איך קוראים לתוכנה שמפעילה את המחשב?", a: "מערכת הפעלה", w: ["מדפסת", "מקלדת"] },
+      { q: "מה שומר קבצים גם אחרי כיבוי?", a: "דיסק", w: ["מסך", "עכבר"] },
       { q: "מה זה דפדפן?", a: "תוכנה לגלישה", w: ["סוג של מסך", "כבל חשמל"] },
       { q: "איזה רכיב מעבד מידע במחשב?", a: "מעבד", w: ["רמקול", "עכבר"] },
-      { q: "מה תפקיד הזיכרון הזמני?", a: "לשמור מידע בזמן עבודה", w: ["להדפיס", "להשמיע קול"] },
-      { q: "איך קוראים לרשת של מחשבים בבית ספר?", a: "רשת מקומית", w: ["מסך מגע", "סוללה"] }
+      { q: "איך קוראים לתוכנה שמפעילה את המחשב?", a: "מערכת הפעלה", w: ["מדפסת", "מקלדת"] },
+      { q: "מה תפקיד הזיכרון הזמני?", a: "לשמור מידע בזמן עבודה", w: ["להדפיס", "להשמיע קול"] }
     ],
     hard: [
       { q: "מה ההבדל העיקרי בין חומרה לתוכנה?", a: "חומרה פיזית, תוכנה הוראות", w: ["אין הבדל", "תוכנה היא המסך"] },
       { q: "מה עושה אלגוריתם?", a: "סדרת צעדים לפתרון בעיה", w: ["מדפיס דפים", "טוען סוללה"] },
-      { q: "למה משמש סיסמה חזקה?", a: "להגן על מידע", w: ["להאיץ משחק", "להגדיל מסך"] },
+      { q: "למה משמשת סיסמה חזקה?", a: "להגן על מידע", w: ["להאיץ משחק", "להגדיל מסך"] },
       { q: "מה זה קובץ?", a: "יחידת מידע שמורה", w: ["סוג של עכבר", "צבע במסך"] },
-      { q: "מה תפקיד כתובת IP?", a: "לזהות מכשיר ברשת", w: ["להדליק מסך", "לשמור סוללה"] }
+      { q: "מה תפקיד כתובת IP?", a: "לזהות מכשיר ברשת", w: ["להדליק מסך", "לשמור סוללה"] },
+      { q: "איך קוראים לרשת של מחשבים בבית ספר?", a: "רשת מקומית", w: ["מסך מגע", "סוללה"] }
     ]
   };
 
   function mathEasy() {
     const kind = Math.random();
-    if (kind < 0.5) {
-      const a = 2 + Math.floor(Math.random() * 12);
-      const b = 1 + Math.floor(Math.random() * 9);
+    if (kind < 0.55) {
+      const a = 1 + Math.floor(Math.random() * 9);
+      const b = 1 + Math.floor(Math.random() * 8);
       const ans = a + b;
-      return { text: a + " + " + b + " = ?", answer: String(ans), wrong: uniqueWrong(ans, function () { return ans + (Math.random() < 0.5 ? 1 : -1) * (1 + Math.floor(Math.random() * 3)); }, 2), math: true };
+      return { text: a + " + " + b + " = ?", answer: String(ans), wrong: uniqueWrong(ans, function () { return ans + (Math.random() < 0.5 ? 1 : -1) * (1 + Math.floor(Math.random() * 2)); }, 2), math: true };
     }
-    const a = 8 + Math.floor(Math.random() * 12);
-    const b = 1 + Math.floor(Math.random() * 7);
+    const a = 6 + Math.floor(Math.random() * 10);
+    const b = 1 + Math.floor(Math.random() * 5);
     const ans = a - b;
-    return { text: a + " − " + b + " = ?", answer: String(ans), wrong: uniqueWrong(ans, function () { return Math.max(0, ans + (Math.random() < 0.5 ? 1 : -1) * (1 + Math.floor(Math.random() * 3))); }, 2), math: true };
+    return { text: a + " − " + b + " = ?", answer: String(ans), wrong: uniqueWrong(ans, function () { return Math.max(0, ans + (Math.random() < 0.5 ? 1 : -1) * (1 + Math.floor(Math.random() * 2))); }, 2), math: true };
   }
 
   function mathMid() {
     const kind = Math.random();
-    if (kind < 0.55) {
-      const a = 2 + Math.floor(Math.random() * 9);
-      const b = 2 + Math.floor(Math.random() * 9);
+    if (kind < 0.5) {
+      const a = 2 + Math.floor(Math.random() * 8);
+      const b = 2 + Math.floor(Math.random() * 8);
       const ans = a * b;
       return { text: a + " × " + b + " = ?", answer: String(ans), wrong: uniqueWrong(ans, function () { return ans + (Math.random() < 0.5 ? a : -b); }, 2), math: true };
     }
-    const a = 12 + Math.floor(Math.random() * 30);
-    const b = 5 + Math.floor(Math.random() * 20);
-    const ans = a + b;
-    return { text: a + " + " + b + " = ?", answer: String(ans), wrong: uniqueWrong(ans, function () { return ans + (Math.random() < 0.5 ? 2 : -3); }, 2), math: true };
+    if (kind < 0.75) {
+      const a = 12 + Math.floor(Math.random() * 28);
+      const b = 6 + Math.floor(Math.random() * 18);
+      const ans = a + b;
+      return { text: a + " + " + b + " = ?", answer: String(ans), wrong: uniqueWrong(ans, function () { return ans + (Math.random() < 0.5 ? 2 : -3); }, 2), math: true };
+    }
+    const a = 20 + Math.floor(Math.random() * 30);
+    const b = 4 + Math.floor(Math.random() * 12);
+    const ans = a - b;
+    return { text: a + " − " + b + " = ?", answer: String(ans), wrong: uniqueWrong(ans, function () { return ans + (Math.random() < 0.5 ? 2 : -2); }, 2), math: true };
   }
 
   function mathHard() {

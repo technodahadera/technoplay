@@ -25,9 +25,9 @@
   ];
 
   const MODES = {
-    easy: { id: "easy", label: "קל", count: 10, mix: { easy: 7, medium: 3, hard: 0 } },
-    mid: { id: "mid", label: "בינוני", count: 12, mix: { easy: 3, medium: 6, hard: 3 } },
-    hard: { id: "hard", label: "מאתגר", count: 15, mix: { easy: 0, medium: 6, hard: 9 } },
+    easy: { id: "easy", label: "כיתה ג׳", count: 10, mix: { easy: 8, medium: 2, hard: 0 } },
+    mid: { id: "mid", label: "כיתה ד׳", count: 12, mix: { easy: 3, medium: 7, hard: 2 } },
+    hard: { id: "hard", label: "כיתות ה׳–ו׳", count: 15, mix: { easy: 0, medium: 5, hard: 10 } },
     full: { id: "full", label: "מסע מלא", count: 50, mix: null }
   };
 

@@ -2,6 +2,12 @@
   const canvas = document.getElementById("lab");
   const ctx = canvas.getContext("2d");
   const LEVELS = window.ROBO_LEVELS;
+  const CONCEPTS = (window.RoboConcepts && RoboConcepts.list) || [];
+  const GRADE_RANGE = {
+    easy: { start: 1, end: 5, label: "כיתה ג׳" },
+    mid: { start: 6, end: 10, label: "כיתה ד׳" },
+    hard: { start: 11, end: 15, label: "כיתות ה׳–ו׳" }
+  };
   const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   const CMD_LABEL = {
     forward: "קדימה",
@@ -35,6 +41,7 @@
   let progress = TechnoStorage.getProgress("robo-code");
   if (!progress.stars) progress.stars = {};
   if (!progress.unlocked) progress.unlocked = 1;
+  if (!Array.isArray(progress.concepts)) progress.concepts = [];
 
   function saveProgress() {
     TechnoStorage.setProgress("robo-code", progress);
@@ -43,6 +50,99 @@
   }
 
   function level() { return LEVELS[levelIndex]; }
+
+  function conceptOf(lv) {
+    return (window.RoboConcepts && RoboConcepts.byId(lv && lv.conceptId)) || null;
+  }
+
+  function unlockedConcepts() {
+    return Array.isArray(progress.concepts) ? progress.concepts.slice() : [];
+  }
+
+  function unlockConcept(id) {
+    if (!id) return;
+    if (progress.concepts.indexOf(id) === -1) progress.concepts.push(id);
+    saveProgress();
+    refreshGlossaryButton();
+  }
+
+  function refreshGlossaryButton() {
+    const btn = document.getElementById("btn-glossary");
+    if (btn) btn.textContent = "מילון המתכנת הצעיר (" + unlockedConcepts().length + " / " + CONCEPTS.length + ")";
+  }
+
+  function renderConceptPill() {
+    const concept = conceptOf(level());
+    const pill = document.getElementById("concept-pill");
+    const hint = document.getElementById("concept-hint");
+    if (!concept) {
+      pill.textContent = "מושג השלב";
+      hint.hidden = true;
+      return;
+    }
+    pill.textContent = "מושג השלב: " + concept.name;
+    hint.textContent = concept.hint;
+  }
+
+  function renderGradeTabs() {
+    document.querySelectorAll("#grade-tabs [data-grade]").forEach(function (btn) {
+      btn.classList.toggle("current", btn.getAttribute("data-grade") === difficulty);
+    });
+  }
+
+  function renderGlossary(selectedId) {
+    const have = unlockedConcepts();
+    document.getElementById("glossary-count").textContent = "נפתחו " + have.length + " מתוך " + CONCEPTS.length + " מושגים";
+    const grid = document.getElementById("glossary-grid");
+    grid.innerHTML = CONCEPTS.map(function (concept) {
+      const open = have.indexOf(concept.id) !== -1;
+      return '<button class="collect-card' + (open ? "" : " is-locked") + '" type="button" data-concept="' + concept.id + '"' + (open ? "" : " disabled") + ">" +
+        '<div class="mini-badge" style="background:#1f9aa8">' + (open ? "✓" : "?") + "</div>" +
+        "<strong>" + (open ? concept.name : "עדיין נעול") + "</strong>" +
+        "<span>" + (open ? "לחצו לקריאה" : "השלימו שלב כדי לפתוח") + "</span>" +
+        "</button>";
+    }).join("");
+    const detail = document.getElementById("glossary-detail");
+    const concept = selectedId ? RoboConcepts.byId(selectedId) : null;
+    if (concept && have.indexOf(concept.id) !== -1) {
+      detail.hidden = false;
+      detail.innerHTML = "<strong>" + concept.name + "</strong><p>" + concept.explain + "</p><p>" + concept.example + "</p>";
+    } else {
+      detail.hidden = true;
+      detail.innerHTML = "";
+    }
+    grid.querySelectorAll("[data-concept]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        TechnoAudio.click();
+        renderGlossary(btn.getAttribute("data-concept"));
+      });
+    });
+  }
+
+  function openGlossary() {
+    renderGlossary(null);
+    document.getElementById("overlay-glossary").classList.add("show");
+    TechnoAudio.click();
+  }
+
+  function closeGlossary() {
+    document.getElementById("overlay-glossary").classList.remove("show");
+  }
+
+  function jumpToGrade(diff) {
+    difficulty = diff;
+    showHints = diff !== "hard";
+    const range = GRADE_RANGE[diff] || GRADE_RANGE.easy;
+    progress.unlocked = Math.max(progress.unlocked || 1, range.start);
+    saveProgress();
+    let startId = range.start;
+    if (progress.unlocked > range.start) startId = Math.min(progress.unlocked, range.end);
+    document.getElementById("overlay-start").classList.remove("show");
+    document.getElementById("overlay-win").classList.remove("show");
+    loadLevel(Math.max(0, startId - 1));
+    renderGradeTabs();
+    resize();
+  }
 
   function parseLevel(lv) {
     let start, goal;
@@ -108,6 +208,9 @@
     document.getElementById("hud-blocks").textContent = "פקודות: " + countBlocks(program);
     document.getElementById("level-title").textContent = "שלב " + level().id + " · " + level().title;
     document.getElementById("level-hint").textContent = showHints ? level().hint : "נסו לפתור בלי רמז. אפשר לבקש רמז אחרי כמה ניסיונות.";
+    renderConceptPill();
+    renderGradeTabs();
+    refreshGlossaryButton();
   }
 
   function renderLevels() {
@@ -350,10 +453,15 @@
       progress.stars[level().id] = Math.max(prev, stars);
       progress.unlocked = Math.max(progress.unlocked, Math.min(LEVELS.length, level().id + 1));
       saveProgress();
+      const concept = conceptOf(level());
+      if (concept) unlockConcept(concept.id);
       TechnoAudio.win();
       happyUntil = time + 2400;
       document.getElementById("win-text").textContent =
         "הרובוט הגיע ליעד עם " + blocks + " פקודות. קיבלתם " + stars + " כוכבים.";
+      document.getElementById("concept-win-name").textContent = concept ? concept.name : "מושג חדש";
+      document.getElementById("concept-win-text").textContent = concept ? concept.explain : "";
+      document.getElementById("concept-win-example").textContent = concept ? ("דוגמה מהחיים: " + concept.example) : "";
       document.getElementById("overlay-win").classList.add("show");
       renderLevels();
       updateHud();
@@ -686,15 +794,7 @@
   function start(diff) {
     TechnoAudio.unlock();
     TechnoAudio.click();
-    difficulty = diff;
-    showHints = diff !== "hard";
-    document.getElementById("overlay-start").classList.remove("show");
-    let startId = 1;
-    if (diff === "mid") startId = Math.min(progress.unlocked, 6);
-    if (diff === "hard") startId = Math.min(progress.unlocked, 10);
-    if (progress.unlocked < startId) startId = 1;
-    loadLevel(Math.max(0, startId - 1));
-    resize();
+    jumpToGrade(diff);
   }
 
   document.querySelectorAll("[data-diff]").forEach(function (btn) {
@@ -714,6 +814,19 @@
     const next = Math.min(LEVELS.length - 1, levelIndex + 1);
     loadLevel(next);
   });
+  document.getElementById("concept-pill").addEventListener("click", function () {
+    const hint = document.getElementById("concept-hint");
+    hint.hidden = !hint.hidden;
+    TechnoAudio.click();
+  });
+  document.querySelectorAll("#grade-tabs [data-grade]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      TechnoAudio.click();
+      jumpToGrade(btn.getAttribute("data-grade"));
+    });
+  });
+  document.getElementById("btn-glossary").addEventListener("click", openGlossary);
+  document.getElementById("btn-glossary-close").addEventListener("click", closeGlossary);
   document.getElementById("btn-retry").addEventListener("click", function () { loadLevel(levelIndex); });
   document.getElementById("btn-pause").addEventListener("click", function () {
     paused = !paused;
@@ -729,6 +842,7 @@
     running = false; paused = false; stepQueue = null;
     document.getElementById("overlay-pause").classList.remove("show");
     document.getElementById("overlay-win").classList.remove("show");
+    document.getElementById("overlay-glossary").classList.remove("show");
     document.getElementById("overlay-start").classList.add("show");
   }
   document.getElementById("btn-restart").addEventListener("click", restartAll);
@@ -744,6 +858,7 @@
 
   renderLevels();
   loadLevel(0);
+  refreshGlossaryButton();
   resize();
   requestAnimationFrame(loop);
 })();

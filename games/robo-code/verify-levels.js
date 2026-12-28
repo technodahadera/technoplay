@@ -90,8 +90,19 @@ function countBlocks(program) {
   return n;
 }
 
+const conceptsSrc = fs.readFileSync(__dirname + "/concepts.js", "utf8");
+const conceptBox = { window: {} };
+vm.createContext(conceptBox);
+vm.runInContext(conceptsSrc, conceptBox);
+const CONCEPTS = (conceptBox.window.RoboConcepts && conceptBox.window.RoboConcepts.list) || [];
+const conceptIds = new Set(CONCEPTS.map(function (c) { return c.id; }));
+
 let failed = 0;
 LEVELS.forEach(function (level) {
+  if (!level.conceptId || !conceptIds.has(level.conceptId)) {
+    failed++;
+    console.log("FAIL L" + level.id + " missing concept metadata");
+  }
   try {
     const result = run(level, level.solution);
     const blocks = countBlocks(level.solution);

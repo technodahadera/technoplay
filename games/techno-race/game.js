@@ -4,12 +4,15 @@
   const overlayStart = document.getElementById("overlay-start");
   const overlayPause = document.getElementById("overlay-pause");
   const overlayOver = document.getElementById("overlay-over");
+  const overlayFigure = document.getElementById("overlay-figure");
+  const overlayAlbum = document.getElementById("overlay-album");
   const banner = document.getElementById("question-banner");
+  const FIGURES = (window.TechnoFigures && TechnoFigures.list) || [];
 
   const DIFF = {
-    easy: { base: 4.2, max: 8.2, dist: 1800, obstacle: 0.55, rival: 0.85, label: "קל" },
-    mid: { base: 5.1, max: 9.6, dist: 2200, obstacle: 0.75, rival: 1, label: "בינוני" },
-    hard: { base: 6.0, max: 11.2, dist: 2600, obstacle: 0.95, rival: 1.15, label: "מאתגר" }
+    easy: { base: 3.6, max: 7.2, dist: 1700, obstacle: 0.42, rival: 0.72, spawn: 1.18, label: "כיתה ג׳" },
+    mid: { base: 4.8, max: 9.0, dist: 2100, obstacle: 0.7, rival: 0.95, spawn: 1, label: "כיתה ד׳" },
+    hard: { base: 6.0, max: 11.2, dist: 2600, obstacle: 0.98, rival: 1.18, spawn: 0.86, label: "כיתות ה׳–ו׳" }
   };
 
   const COLORS = [
@@ -31,11 +34,15 @@
   let keys = { left: false, right: false, up: false, down: false };
   let player, rivals, objects, particles, popups, roadside;
   let roadOffset = 0, distance = 0, score = 0, speed = 5, boost = 0, slow = 0;
-  let spawnAt = 0, gateAt = 0, question = null, gateActive = false, gateResolved = false;
+  let spawnAt = 0, gateAt = 0, pickupAt = 0, question = null, gateActive = false, gateResolved = false;
   let finishSpawned = false, finished = false;
   let laneCooldown = 0;
   let engineTick = 0;
   let time = 0;
+  let learning = false;
+  let pendingFigure = null;
+  let racePassengers = [];
+  let albumOpen = false;
 
   function resize() {
     const wrap = canvas.parentElement;
@@ -95,6 +102,7 @@
     slow = 0;
     spawnAt = 280;
     gateAt = 520;
+    pickupAt = 340;
     question = null;
     gateActive = false;
     gateResolved = false;
@@ -102,6 +110,9 @@
     finished = false;
     over = false;
     paused = false;
+    learning = false;
+    pendingFigure = null;
+    racePassengers = [];
     player.y = H - 120;
     player.x = laneX(1, 1);
     player.prevX = player.x;
@@ -120,6 +131,58 @@
     document.getElementById("hud-dist").textContent = "נותרו: " + Math.max(0, Math.round(difficulty.dist - distance)) + " מ׳";
     document.getElementById("hud-place").textContent = "מקום: " + place();
     document.getElementById("hud-best").textContent = "שיא: " + TechnoShared.formatScore(TechnoStorage.getHighScore("techno-race"));
+    const last = racePassengers.length ? TechnoFigures.byId(racePassengers[racePassengers.length - 1]) : null;
+    const hudPass = document.getElementById("hud-passenger");
+    if (last) {
+      hudPass.innerHTML = '<span class="pass-dot" style="background:' + last.accentColor + '">' + last.monogram.slice(0, 2) + "</span> נוסע: " + last.name;
+    } else {
+      hudPass.textContent = "נוסע: —";
+    }
+    refreshAlbumButtons();
+  }
+
+  function collectedIds() {
+    const progress = TechnoStorage.getProgress("techno-race") || {};
+    return Array.isArray(progress.figures) ? progress.figures.slice() : [];
+  }
+
+  function saveFigure(id) {
+    const ids = collectedIds();
+    if (ids.indexOf(id) === -1) ids.push(id);
+    TechnoStorage.setProgress("techno-race", { figures: ids });
+    return ids;
+  }
+
+  function refreshAlbumButtons() {
+    const n = collectedIds().length;
+    const label = "אלבום האישים: " + n + " / 15";
+    const a = document.getElementById("btn-album");
+    const b = document.getElementById("btn-album-over");
+    if (a) a.textContent = label;
+    if (b) b.textContent = label;
+  }
+
+  function pickFigure() {
+    const have = collectedIds();
+    const missing = FIGURES.filter(function (f) { return have.indexOf(f.id) === -1; });
+    const pool = missing.length ? missing : FIGURES;
+    return TechnoShared.choice(pool);
+  }
+
+  function spawnPickup() {
+    if (gateActive || distance > difficulty.dist - 220) return;
+    const busy = objects.some(function (o) { return o.type === "pickup" && o.z > 200; });
+    if (busy) return;
+    const figure = pickFigure();
+    if (!figure) return;
+    objects.push({
+      type: "pickup",
+      lane: TechnoShared.randInt(0, 2),
+      z: 1040,
+      taken: false,
+      figure: figure,
+      spin: 0
+    });
   }
 
   function popup(text, color) {
@@ -197,6 +260,86 @@
     burst(player.x, player.y, "#ec6707");
   }
 
+  function collectFigure(figure) {
+    if (!figure || learning) return;
+    pendingFigure = figure;
+    learning = true;
+    running = false;
+    saveFigure(figure.id);
+    if (racePassengers.indexOf(figure.id) === -1) racePassengers.push(figure.id);
+    score += 60;
+    TechnoAudio.star();
+    burst(player.x, player.y - 20, "#fecc0f");
+    burst(player.x, player.y - 10, "#5ce7ff");
+    popup("העליתם את " + figure.name + "!", "#ffe27a");
+    const badge = document.getElementById("figure-badge");
+    badge.textContent = figure.monogram;
+    badge.style.background = "radial-gradient(circle at 32% 28%, #fff6d0, " + figure.accentColor + ")";
+    document.getElementById("figure-title").textContent = "העליתם לרכב את " + figure.name + "!";
+    document.getElementById("figure-meta").innerHTML = figure.title + " · <span class=\"ltr\">" + figure.years + "</span> · " + figure.category;
+    document.getElementById("figure-facts").innerHTML = figure.facts.map(function (fact) {
+      return "<li>" + fact + "</li>";
+    }).join("");
+    show(overlayFigure, true);
+    TechnoStorage.setHighScore("techno-race", score);
+    updateHud();
+  }
+
+  function continueAfterFigure() {
+    if (!learning) return;
+    learning = false;
+    pendingFigure = null;
+    show(overlayFigure, false);
+    boost = 2.2;
+    score += 40;
+    TechnoAudio.boost();
+    popup("טורבו חגיגי!", "#9dffb0");
+    running = !over;
+    updateHud();
+  }
+
+  function renderAlbum(selectedId) {
+    const have = collectedIds();
+    document.getElementById("album-count").textContent = "נאספו " + have.length + " מתוך 15";
+    const grid = document.getElementById("album-grid");
+    grid.innerHTML = FIGURES.map(function (figure) {
+      const open = have.indexOf(figure.id) !== -1;
+      return '<button class="collect-card' + (open ? "" : " is-locked") + '" type="button" data-figure="' + figure.id + '"' + (open ? "" : " disabled") + ">" +
+        '<div class="mini-badge" style="background:' + figure.accentColor + '">' + (open ? figure.monogram : "?") + "</div>" +
+        "<strong>" + (open ? figure.name : "עדיין לא נאסף") + "</strong>" +
+        "<span>" + (open ? figure.title : "המשיכו לאסוף במירוץ") + "</span>" +
+        "</button>";
+    }).join("");
+    const detail = document.getElementById("album-detail");
+    const figure = selectedId ? TechnoFigures.byId(selectedId) : null;
+    if (figure && have.indexOf(figure.id) !== -1) {
+      detail.hidden = false;
+      detail.innerHTML = "<strong>" + figure.name + "</strong><p>" + figure.title + " · <span class=\"ltr\">" + figure.years + "</span></p><ol class='fact-list'>" +
+        figure.facts.map(function (fact) { return "<li>" + fact + "</li>"; }).join("") + "</ol>";
+    } else {
+      detail.hidden = true;
+      detail.innerHTML = "";
+    }
+    grid.querySelectorAll("[data-figure]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        TechnoAudio.click();
+        renderAlbum(btn.getAttribute("data-figure"));
+      });
+    });
+  }
+
+  function openAlbum() {
+    albumOpen = true;
+    renderAlbum(null);
+    show(overlayAlbum, true);
+    TechnoAudio.click();
+  }
+
+  function closeAlbum() {
+    albumOpen = false;
+    show(overlayAlbum, false);
+  }
+
   function finishRace() {
     if (finished) return;
     finished = true;
@@ -272,13 +415,18 @@
 
     spawnAt -= dz;
     gateAt -= dz;
+    pickupAt -= dz;
     if (spawnAt <= 0) {
       spawnObject();
-      spawnAt = 160 + Math.random() * 140;
+      spawnAt = (160 + Math.random() * 140) * (difficulty.spawn || 1);
     }
     if (!gateActive && gateAt <= 0 && distance < difficulty.dist - 260) {
       spawnGate();
       gateAt = 620 + Math.random() * 180;
+    }
+    if (pickupAt <= 0 && distance < difficulty.dist - 280) {
+      spawnPickup();
+      pickupAt = 430 + Math.random() * 90;
     }
     if (!finishSpawned && distance >= difficulty.dist - 40) {
       finishSpawned = true;
@@ -312,6 +460,10 @@
           score += 20;
           TechnoAudio.boost();
           popup("האצה!", "#7ef0ff");
+        } else if (o.type === "pickup") {
+          objects.splice(i, 1);
+          collectFigure(o.figure);
+          break;
         } else {
           hitObstacle();
         }
@@ -714,6 +866,65 @@
     ctx.restore();
   }
 
+  function drawPickup(x, y, scale, figure) {
+    if (!figure) return;
+    ctx.save();
+    ctx.translate(x, y);
+    const glow = 0.55 + Math.sin(time / 180) * 0.2;
+    ctx.shadowColor = "rgba(255, 214, 80, " + glow + ")";
+    ctx.shadowBlur = 18 * scale;
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    ctx.beginPath();
+    ctx.ellipse(0, 6 * scale, 28 * scale, 8 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    const pad = ctx.createLinearGradient(0, -8 * scale, 0, 10 * scale);
+    pad.addColorStop(0, "#fff4b0");
+    pad.addColorStop(1, "#3ec8e0");
+    ctx.fillStyle = pad;
+    roundRect(-26 * scale, -6 * scale, 52 * scale, 16 * scale, 8 * scale);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(0, -34 * scale);
+    ctx.shadowColor = figure.accentColor;
+    ctx.shadowBlur = 12 * scale;
+    ctx.beginPath();
+    ctx.arc(0, 0, 20 * scale, 0, Math.PI * 2);
+    ctx.fillStyle = figure.accentColor;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(0, 2 * scale, 11 * scale, 0, Math.PI * 2);
+    ctx.fillStyle = figure.skin || "#f0c7a0";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, -4 * scale, 12 * scale, Math.PI, 0);
+    ctx.fillStyle = figure.hair || "#3a2a1c";
+    ctx.fill();
+    ctx.fillStyle = "#2a241c";
+    ctx.beginPath();
+    ctx.arc(-4 * scale, 2 * scale, 1.4 * scale, 0, Math.PI * 2);
+    ctx.arc(4 * scale, 2 * scale, 1.4 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    const plateW = Math.max(78, 108 * scale);
+    ctx.fillStyle = "rgba(12, 24, 40, 0.86)";
+    roundRect(-plateW / 2, -78 * scale, plateW, 20 * scale, 8 * scale);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 220, 110, 0.9)";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = "#fff8dc";
+    ctx.font = "700 " + Math.max(10, 12 * scale) + "px Rubik, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(figure.name, 0, -68 * scale);
+    ctx.restore();
+  }
+
   function drawGate(o, p) {
     const g = roadGeom();
     const y = p.y;
@@ -795,6 +1006,8 @@
           const x = laneX(o.lane, p.t);
           if (o.type === "coin") {
             drawCoin(x, p.y, p.scale, o.spin || 0);
+          } else if (o.type === "pickup") {
+            drawPickup(x, p.y, p.scale, o.figure);
           } else if (o.type === "pad") {
             ctx.fillStyle = "rgba(0,0,0,0.2)";
             ctx.beginPath();
@@ -893,12 +1106,14 @@
     show(overlayStart, false);
     show(overlayOver, false);
     show(overlayPause, false);
+    show(overlayFigure, false);
+    show(overlayAlbum, false);
     banner.classList.remove("show");
     running = true;
   }
 
   function togglePause() {
-    if (overlayStart.classList.contains("show") || over) return;
+    if (overlayStart.classList.contains("show") || over || learning || albumOpen) return;
     paused = !paused;
     running = !paused;
     show(overlayPause, paused);
@@ -910,11 +1125,17 @@
     running = false;
     paused = false;
     over = false;
+    learning = false;
+    pendingFigure = null;
+    albumOpen = false;
     banner.classList.remove("show");
     show(overlayPause, false);
     show(overlayOver, false);
+    show(overlayFigure, false);
+    show(overlayAlbum, false);
     show(overlayStart, true);
     document.getElementById("btn-pause").textContent = "השהיה";
+    refreshAlbumButtons();
   }
 
   document.querySelectorAll("[data-diff]").forEach(function (btn) {
@@ -925,6 +1146,10 @@
   document.getElementById("btn-restart").addEventListener("click", restartToMenu);
   document.getElementById("btn-restart-2").addEventListener("click", restartToMenu);
   document.getElementById("btn-again").addEventListener("click", restartToMenu);
+  document.getElementById("btn-figure-continue").addEventListener("click", continueAfterFigure);
+  document.getElementById("btn-album").addEventListener("click", openAlbum);
+  document.getElementById("btn-album-over").addEventListener("click", openAlbum);
+  document.getElementById("btn-album-close").addEventListener("click", closeAlbum);
   function home() { TechnoShared.goHome("../../index.html"); }
   document.getElementById("btn-home").addEventListener("click", home);
   document.getElementById("btn-home-2").addEventListener("click", home);
@@ -942,6 +1167,16 @@
     }
     if (["ArrowUp", "w", "W", "ץ"].includes(e.key)) keys.up = true;
     if (["ArrowDown", "s", "S", "ד"].includes(e.key)) keys.down = true;
+    if (learning && (e.key === " " || e.key === "Enter")) {
+      e.preventDefault();
+      continueAfterFigure();
+      return;
+    }
+    if (albumOpen && (e.key === "Escape" || e.key === " " || e.key === "Enter")) {
+      e.preventDefault();
+      closeAlbum();
+      return;
+    }
     if (e.key === " " || e.key === "Escape" || e.key === "p" || e.key === "P") {
       e.preventDefault();
       togglePause();
@@ -975,5 +1210,6 @@
 
   resize();
   reset();
+  refreshAlbumButtons();
   requestAnimationFrame(loop);
 })();
