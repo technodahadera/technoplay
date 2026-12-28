@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>מסע לכוכב המסתורי · טכנופליי</title>
+  <link rel="stylesheet" href="../../css/shared.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="../../assets/logo.png">
+</head>
+<body class="game-page space-quiz-page">
+  <div class="game-shell">
+    <header class="game-top">
+      <div class="game-title-wrap">
+        <img class="logo-mini" src="../../assets/logo.png" alt="טכנודע">
+        <h1>מסע לכוכב המסתורי</h1>
+      </div>
+      <div class="hud">
+        <span class="hud-chip" id="hud-score">ניקוד: 0</span>
+        <span class="hud-chip" id="hud-combo">קומבו: 0</span>
+        <span class="hud-chip" id="hud-stars">בונוס: 0</span>
+        <span class="hud-chip" id="hud-progress">שאלה 0 מתוך 0</span>
+        <span class="hud-chip hud-known" id="hud-known">נלמדו 0 מתוך 50</span>
+        <span class="hud-chip" id="hud-best">שיא: 0</span>
+      </div>
+      <div class="game-actions">
+        <button class="btn" id="btn-pause" type="button">השהיה</button>
+        <button class="btn" id="btn-restart" type="button">התחלה מחדש</button>
+        <button class="btn btn-mute" id="btn-mute" type="button">
+          <span class="mute-glyph" aria-hidden="true"></span>
+          <span class="mute-label">סאונד</span>
+        </button>
+        <button class="btn btn-home" id="btn-home" type="button">חזרה לבית</button>
+      </div>
+    </header>
+
+    <div class="stage-wrap">
+      <canvas id="game" width="1280" height="720"></canvas>
+
+      <div class="quiz-dock" id="quiz-dock" hidden>
+        <div class="quiz-card">
+          <div class="quiz-meta">
+            <span id="quiz-stop">כדור הארץ</span>
+            <span id="quiz-diff">קל</span>
+          </div>
+          <h2 id="quiz-question">שאלה</h2>
+          <div class="quiz-options" id="quiz-options"></div>
+        </div>
+      </div>
+
+      <div class="arrival-toast" id="arrival-toast" hidden>
+        <strong id="arrival-title">הגעתם!</strong>
+        <span id="arrival-text"></span>
+      </div>
+
+      <div class="overlay show" id="overlay-start">
+        <div class="panel panel-hero">
+          <img class="panel-cover" src="../../assets/cover-space-quiz.jpg" alt="חללית טסה אל כוכב מסתורי זוהר">
+          <h2>מסע לכוכב המסתורי</h2>
+          <p>ענו על שאלות על מערכת השמש והחלל, והטיסו את החללית לאורך שביל אבק כוכבים. כל תשובה מקדמת אתכם: כדור הארץ, הירח, מאדים, החגורה, ענקי הגז — ועד הכוכב המסתורי.</p>
+          <p>גם אם טועים, ממשיכים ללמוד ולטוס. דיוק ורצף תשובות נכונות מעלים את הניקוד והדרגה.</p>
+          <p class="save-line" id="start-progress">עדיין לא נפתרו שאלות מהמאגר.</p>
+          <div class="diff-row">
+            <button class="diff-btn diff-easy" data-mode="easy" type="button">קל<br><small>כיתות ג׳–ד׳ · 10 שאלות</small></button>
+            <button class="diff-btn diff-mid" data-mode="mid" type="button">בינוני<br><small>כיתות ד׳–ה׳ · 12 שאלות</small></button>
+            <button class="diff-btn diff-hard" data-mode="hard" type="button">מאתגר<br><small>כיתות ה׳–ו׳ · 15 שאלות</small></button>
+            <button class="diff-btn diff-full" data-mode="full" type="button">מסע מלא<br><small>כל 50 השאלות</small></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="overlay-pause">
+        <div class="panel">
+          <h2>המסע מושהה</h2>
+          <p>אפשר להמשיך, להתחיל מסע חדש או לחזור לדף הבית.</p>
+          <div class="panel-actions">
+            <button class="btn btn-primary" id="btn-resume" type="button">המשך</button>
+            <button class="btn" id="btn-restart-2" type="button">התחלה מחדש</button>
+            <button class="btn btn-home" id="btn-home-2" type="button">חזרה לבית</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="overlay-fact">
+        <div class="panel">
+          <h2 id="fact-title">כל הכבוד!</h2>
+          <p id="fact-result"></p>
+          <div class="fact-box" id="fact-text"></div>
+          <div class="panel-actions">
+            <button class="btn btn-primary" id="btn-fact" type="button">ממשיכים במסע</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="overlay-finale">
+        <div class="panel panel-finale">
+          <div class="finale-planet" aria-hidden="true"></div>
+          <h2>נחתתם על הכוכב המסתורי!</h2>
+          <p id="finale-text"></p>
+          <div class="finale-stats" id="finale-stats"></div>
+          <div class="panel-actions">
+            <button class="btn btn-primary" id="btn-again" type="button">מסע חדש</button>
+            <button class="btn btn-home" id="btn-home-3" type="button">חזרה לבית</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../js/storage.js"></script>
+  <script src="../../js/audio.js"></script>
+  <script src="../../js/shared.js"></script>
+  <script src="questions.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

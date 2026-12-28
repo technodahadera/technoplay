@@ -7,6 +7,11 @@
       const stars = TechnoStorage.getStarsTotal(game.id);
       return stars ? stars + " כוכבים" : "עדיין אין כוכבים";
     }
+    if (game.scoreType === "space") {
+      const progress = TechnoStorage.getProgress(game.id) || {};
+      const known = Array.isArray(progress.correctIds) ? progress.correctIds.length : 0;
+      return known ? known + " מתוך 50" : "עדיין אין התקדמות";
+    }
     const score = TechnoStorage.getHighScore(game.scoreKey);
     return score ? "שיא: " + TechnoSharedFormat(score) : "עדיין אין שיא";
   }

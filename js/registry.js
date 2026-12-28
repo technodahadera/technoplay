@@ -42,5 +42,19 @@ window.TECHNOPLAY_GAMES = [
     accent2: "#7E65AA",
     icon: "robot",
     scoreType: "stars"
+  },
+  {
+    id: "space-quiz",
+    title: "מסע לכוכב המסתורי",
+    description: "ענו על שאלות על מערכת השמש והחלל, והטיסו חללית מתחנה לתחנה עד הכוכב המסתורי.",
+    grades: "כיתות ג׳–ו׳",
+    path: "games/space-quiz/index.html",
+    cover: "assets/cover-space-quiz.jpg",
+    scoreKey: "space-quiz",
+    scoreLabel: "שאלות שנפתרו",
+    accent: "#3ED0D4",
+    accent2: "#7E65AA",
+    icon: "quiz",
+    scoreType: "space"
   }
 ];
