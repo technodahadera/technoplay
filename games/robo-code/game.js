@@ -11,16 +11,27 @@
     ifWall: "אם יש קיר",
     ifClear: "אם פנוי מלפנים"
   };
+  const CMD_ICO = {
+    forward: "↑",
+    left: "↺",
+    right: "↻",
+    repeat: "⟳",
+    ifWall: "▣",
+    ifClear: "◇"
+  };
 
   let difficulty = "mid";
   let showHints = true;
   let levelIndex = 0;
   let program = [];
   let selectedPath = null;
-  let insertPath = null;
-  let robot, collected, running = false, paused = false, stepping = false;
+  let robot, collected, running = false, paused = false;
   let anim = null;
   let message = "";
+  let executingPath = null;
+  let time = 0;
+  let last = 0;
+  let happyUntil = 0;
   let progress = TechnoStorage.getProgress("robo-code");
   if (!progress.stars) progress.stars = {};
   if (!progress.unlocked) progress.unlocked = 1;
@@ -54,10 +65,20 @@
 
   function resetRobot() {
     const info = parseLevel(level());
-    robot = { x: info.start.x, y: info.start.y, dir: level().dir, bump: 0 };
+    robot = {
+      x: info.start.x,
+      y: info.start.y,
+      dir: level().dir,
+      bump: 0,
+      vx: info.start.x,
+      vy: info.start.y,
+      vdir: level().dir * Math.PI / 2
+    };
     collected = {};
     if (cell(robot.x, robot.y) === "P") collected[robot.x + "," + robot.y] = true;
     message = "";
+    executingPath = null;
+    happyUntil = 0;
     draw();
   }
 
@@ -115,7 +136,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "cmd-" + type;
-      btn.textContent = CMD_LABEL[type];
+      btn.textContent = CMD_ICO[type] + "  " + CMD_LABEL[type];
       btn.addEventListener("click", function () { addCommand(type); });
       pal.appendChild(btn);
     });
@@ -135,7 +156,6 @@
     const cmd = { type: type };
     if (type === "repeat") { cmd.count = 3; cmd.body = []; }
     if (type === "ifWall" || type === "ifClear") cmd.body = [];
-    let target = program;
     if (selectedPath && selectedPath.length) {
       const parentPath = selectedPath.slice(0, -1);
       const idx = selectedPath[selectedPath.length - 1];
@@ -158,6 +178,13 @@
     updateHud();
   }
 
+  function blockClass(cmd, here) {
+    let cls = "block cmd-" + cmd.type;
+    if (selectedPath && pathKey(selectedPath) === pathKey(here)) cls += " selected";
+    if (executingPath && pathKey(executingPath) === pathKey(here)) cls += " executing";
+    return cls;
+  }
+
   function renderProgram() {
     const root = document.getElementById("program");
     root.innerHTML = "";
@@ -165,63 +192,39 @@
       root.innerHTML = "<p class='hint'>התוכנית ריקה. הוסיפו פקודות מהצד.</p>";
       return;
     }
-    function walk(list, path) {
-      list.forEach(function (cmd, idx) {
-        const here = path.concat([idx]);
-        const el = document.createElement("div");
-        el.className = "block" + (selectedPath && pathKey(selectedPath) === pathKey(here) ? " selected" : "");
-        const label = document.createElement("div");
-        label.textContent = CMD_LABEL[cmd.type];
-        el.appendChild(label);
-        if (cmd.type === "repeat") {
-          const input = document.createElement("input");
-          input.className = "repeat-count";
-          input.type = "number";
-          input.min = "2";
-          input.max = "12";
+    function makeBlock(cmd, here) {
+      const el = document.createElement("div");
+      el.className = blockClass(cmd, here);
+      el.dataset.path = pathKey(here);
+      const label = document.createElement("div");
+      label.innerHTML = "<span class='block-ico'>" + CMD_ICO[cmd.type] + "</span> " + CMD_LABEL[cmd.type] + (cmd.type === "repeat" ? " ×" + cmd.count : "");
+      el.appendChild(label);
+      if (cmd.type === "repeat") {
+        const input = document.createElement("input");
+        input.className = "repeat-count";
+        input.type = "number";
+        input.min = "2";
+        input.max = "12";
+        input.value = cmd.count;
+        input.addEventListener("click", function (e) { e.stopPropagation(); });
+        input.addEventListener("change", function () {
+          cmd.count = TechnoShared.clamp(parseInt(input.value, 10) || 2, 2, 12);
           input.value = cmd.count;
-          input.addEventListener("click", function (e) { e.stopPropagation(); });
-          input.addEventListener("change", function () {
-            cmd.count = TechnoShared.clamp(parseInt(input.value, 10) || 2, 2, 12);
-            input.value = cmd.count;
-          });
-          el.appendChild(input);
-        }
-        el.addEventListener("click", function (e) {
-          e.stopPropagation();
-          selectedPath = here;
           renderProgram();
         });
-        if (cmd.body) {
-          const kids = document.createElement("div");
-          kids.className = "kids";
-          if (!cmd.body.length) kids.innerHTML = "<div class='hint'>הוסיפו פקודות לתוך הבלוק</div>";
-          el.appendChild(kids);
-          root.appendChild(el);
-          const holder = document.createElement("div");
-          holder.style.marginRight = "18px";
-          root.appendChild(holder);
-          const oldRoot = root;
-          // render children into holder by temporarily swapping? simpler recurse append
-          cmd.body.forEach(function () {});
-          walkInto(cmd.body, here, holder);
-          return;
-        }
-        root.appendChild(el);
+        el.appendChild(input);
+      }
+      el.addEventListener("click", function (e) {
+        e.stopPropagation();
+        selectedPath = here;
+        renderProgram();
       });
+      return el;
     }
     function walkInto(list, path, container) {
       list.forEach(function (cmd, idx) {
         const here = path.concat([idx]);
-        const el = document.createElement("div");
-        el.className = "block" + (selectedPath && pathKey(selectedPath) === pathKey(here) ? " selected" : "");
-        el.textContent = CMD_LABEL[cmd.type] + (cmd.type === "repeat" ? " ×" + cmd.count : "");
-        el.addEventListener("click", function (e) {
-          e.stopPropagation();
-          selectedPath = here;
-          renderProgram();
-        });
-        container.appendChild(el);
+        container.appendChild(makeBlock(cmd, here));
         if (cmd.body) {
           const holder = document.createElement("div");
           holder.style.marginRight = "18px";
@@ -230,7 +233,7 @@
         }
       });
     }
-    walk(program, []);
+    walkInto(program, [], root);
   }
 
   function deleteSelected() {
@@ -243,22 +246,25 @@
     updateHud();
   }
 
-  function compile(list, out) {
-    list.forEach(function (cmd) {
+  function compile(list, out, path) {
+    list.forEach(function (cmd, idx) {
+      const here = (path || []).concat([idx]);
       if (cmd.type === "repeat") {
-        for (let i = 0; i < cmd.count; i++) compile(cmd.body || [], out);
+        for (let i = 0; i < cmd.count; i++) compile(cmd.body || [], out, here);
       } else if (cmd.type === "ifWall" || cmd.type === "ifClear") {
         const inner = [];
-        compile(cmd.body || [], inner);
-        out.push({ type: cmd.type, body: inner });
+        compile(cmd.body || [], inner, here);
+        out.push({ type: cmd.type, body: inner, path: here });
       } else {
-        out.push({ type: cmd.type });
+        out.push({ type: cmd.type, path: here });
       }
     });
     return out;
   }
 
   function applyPrimitive(cmd) {
+    executingPath = cmd.path || null;
+    renderProgram();
     if (cmd.type === "left") {
       robot.dir = (robot.dir + 3) % 4;
       TechnoAudio.turn();
@@ -294,6 +300,7 @@
   function expandHead(queue) {
     while (queue.length && (queue[0].type === "ifWall" || queue[0].type === "ifClear")) {
       const cmd = queue.shift();
+      executingPath = cmd.path || null;
       const take = cmd.type === "ifWall" ? wallAhead() : !wallAhead();
       if (take) {
         for (let i = cmd.body.length - 1; i >= 0; i--) queue.unshift(cmd.body[i]);
@@ -317,6 +324,8 @@
     if (!ok) {
       running = false;
       stepQueue = null;
+      executingPath = null;
+      renderProgram();
       return;
     }
     if (stepOnce) {
@@ -324,7 +333,7 @@
       running = false;
       return;
     }
-    setTimeout(function () { executeStepList(queue, done); }, 280);
+    setTimeout(function () { executeStepList(queue, done); }, 320);
   }
 
   let stepOnce = false;
@@ -342,6 +351,7 @@
       progress.unlocked = Math.max(progress.unlocked, Math.min(LEVELS.length, level().id + 1));
       saveProgress();
       TechnoAudio.win();
+      happyUntil = time + 2400;
       document.getElementById("win-text").textContent =
         "הרובוט הגיע ליעד עם " + blocks + " פקודות. קיבלתם " + stars + " כוכבים.";
       document.getElementById("overlay-win").classList.add("show");
@@ -367,11 +377,13 @@
     stepOnce = Boolean(single);
     if (!single || !stepQueue) {
       resetRobot();
-      stepQueue = compile(program, []);
+      stepQueue = compile(program, [], []);
     }
     executeStepList(stepQueue, function () {
       running = false;
       stepQueue = null;
+      executingPath = null;
+      renderProgram();
       checkWin();
       draw();
     });
@@ -383,6 +395,7 @@
     selectedPath = null;
     stepQueue = null;
     running = false;
+    executingPath = null;
     document.getElementById("overlay-win").classList.remove("show");
     renderPalette();
     renderProgram();
@@ -400,72 +413,274 @@
     draw();
   }
 
-  function draw() {
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+    else ctx.rect(x, y, w, h);
+  }
+
+  function drawFloorTile(px, py, size, x, y) {
+    const inset = 5;
+    ctx.fillStyle = "#152033";
+    ctx.fillRect(px, py, size, size);
+    const top = ctx.createLinearGradient(px, py, px, py + size);
+    top.addColorStop(0, (x + y) % 2 ? "#4d6490" : "#455a84");
+    top.addColorStop(1, "#2a3b5c");
+    ctx.fillStyle = top;
+    roundRect(px + inset, py + inset, size - inset * 2, size - inset * 2, 7);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(120, 240, 255, 0.7)";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(120, 240, 255, 0.28)";
+    ctx.beginPath();
+    ctx.moveTo(px + size * 0.2, py + size * 0.5);
+    ctx.lineTo(px + size * 0.8, py + size * 0.5);
+    ctx.moveTo(px + size * 0.5, py + size * 0.2);
+    ctx.lineTo(px + size * 0.5, py + size * 0.8);
+    ctx.stroke();
+    ctx.fillStyle = "#9af6ff";
+    ctx.beginPath();
+    ctx.arc(px + size * 0.5, py + size * 0.5, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawWall(px, py, size) {
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.fillRect(px + 6, py + 10, size - 8, size - 8);
+    ctx.fillStyle = "#0d1220";
+    ctx.fillRect(px + 2, py + 8, size - 6, size - 8);
+    const side = ctx.createLinearGradient(px, py, px, py + size);
+    side.addColorStop(0, "#2a334c");
+    side.addColorStop(1, "#101624");
+    ctx.fillStyle = side;
+    ctx.fillRect(px + 2, py + 10, size - 8, size - 14);
+    const top = ctx.createLinearGradient(px, py, px, py + size * 0.7);
+    top.addColorStop(0, "#8b9bbd");
+    top.addColorStop(0.35, "#4d5d82");
+    top.addColorStop(1, "#2c3856");
+    ctx.fillStyle = top;
+    ctx.fillRect(px + 2, py + 1, size - 8, size - 16);
+    ctx.fillStyle = "rgba(230, 240, 255, 0.35)";
+    ctx.fillRect(px + 6, py + 4, size - 16, 6);
+    ctx.strokeStyle = "rgba(170, 200, 230, 0.35)";
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(px + 8, py + 14, size - 20, size - 30);
+    ctx.fillStyle = "#d5f4ff";
+    [[0.2, 0.28], [0.68, 0.28], [0.2, 0.62], [0.68, 0.62]].forEach(function (p) {
+      ctx.beginPath();
+      ctx.arc(px + size * p[0], py + size * p[1], 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function drawGear(cx, cy, size, spin) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(spin);
+    ctx.shadowColor = "rgba(255, 210, 70, 0.7)";
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = "#f0c14a";
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4);
+      ctx.fillRect(-size * 0.08, -size * 0.28, size * 0.16, size * 0.14);
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, size * 0.18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#7a5410";
+    ctx.beginPath();
+    ctx.arc(0, 0, size * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawChip(cx, cy, size, spin) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(Math.sin(spin) * 0.15);
+    ctx.shadowColor = "rgba(90, 230, 255, 0.7)";
+    ctx.shadowBlur = 12;
+    const chip = ctx.createLinearGradient(-size * 0.18, -size * 0.18, size * 0.18, size * 0.18);
+    chip.addColorStop(0, "#8ef0ff");
+    chip.addColorStop(1, "#2a8ad0");
+    ctx.fillStyle = chip;
+    roundRect(-size * 0.18, -size * 0.18, size * 0.36, size * 0.36, 5);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#e8fbff";
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(-size * 0.08, -size * 0.08, size * 0.16, size * 0.16);
+    ctx.restore();
+  }
+
+  function drawGoal(px, py, size) {
+    const cx = px + size / 2, cy = py + size / 2;
+    const pulse = 0.72 + Math.sin(time / 220) * 0.1;
+    ctx.save();
+    ctx.shadowColor = "rgba(70, 255, 170, 0.8)";
+    ctx.shadowBlur = 16;
+    for (let i = 3; i >= 1; i--) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, size * (0.18 + i * 0.09) * pulse, size * (0.12 + i * 0.06) * pulse, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(90, 255, 180," + (0.28 + i * 0.16) + ")";
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+    }
+    const pad = ctx.createRadialGradient(cx, cy - 4, 4, cx, cy, size * 0.3);
+    pad.addColorStop(0, "#f2fff8");
+    pad.addColorStop(0.45, "#4af0a0");
+    pad.addColorStop(1, "#128050");
+    ctx.fillStyle = pad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, size * 0.3, size * 0.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRobot(px, py, size) {
+    const happy = time < happyUntil;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(robot.vdir);
+    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    ctx.beginPath();
+    ctx.ellipse(0, size * 0.28, size * 0.28, size * 0.08, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#2a3140";
+    roundRect(-size * 0.3, size * 0.08, size * 0.18, size * 0.22, 4);
+    ctx.fill();
+    roundRect(size * 0.12, size * 0.08, size * 0.18, size * 0.22, 4);
+    ctx.fill();
+    ctx.fillStyle = "#d0a43a";
+    ctx.beginPath();
+    ctx.arc(-size * 0.21, size * 0.19, size * 0.05, 0, Math.PI * 2);
+    ctx.arc(size * 0.21, size * 0.19, size * 0.05, 0, Math.PI * 2);
+    ctx.fill();
+
+    const body = ctx.createLinearGradient(0, -size * 0.22, 0, size * 0.22);
+    body.addColorStop(0, "#f4fbff");
+    body.addColorStop(0.45, "#d7eef2");
+    body.addColorStop(1, "#8fb8c0");
+    ctx.fillStyle = body;
+    roundRect(-size * 0.24, -size * 0.12, size * 0.48, size * 0.34, 10);
+    ctx.fill();
+
+    const head = ctx.createRadialGradient(-size * 0.06, -size * 0.28, 4, 0, -size * 0.22, size * 0.24);
+    head.addColorStop(0, "#9af4ee");
+    head.addColorStop(0.55, "#2eb8c0");
+    head.addColorStop(1, "#147880");
+    ctx.fillStyle = head;
+    ctx.beginPath();
+    ctx.arc(0, -size * 0.22, size * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#d7eef2";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -size * 0.42);
+    ctx.lineTo(0, -size * 0.52);
+    ctx.stroke();
+    ctx.shadowColor = "#7ef0ff";
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = "#7ef0ff";
+    ctx.beginPath();
+    ctx.arc(0, -size * 0.55, size * 0.045, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    const eyeY = -size * 0.24;
+    const look = 0;
+    ctx.fillStyle = "#062028";
+    ctx.beginPath();
+    ctx.ellipse(-size * 0.08, eyeY, size * 0.055, happy ? size * 0.03 : size * 0.06, 0, 0, Math.PI * 2);
+    ctx.ellipse(size * 0.08, eyeY, size * 0.055, happy ? size * 0.03 : size * 0.06, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#7ef0ff";
+    ctx.shadowColor = "#7ef0ff";
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(-size * 0.08 + look, eyeY, size * 0.028, 0, Math.PI * 2);
+    ctx.arc(size * 0.08 + look, eyeY, size * 0.028, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    if (happy) {
+      ctx.strokeStyle = "#7ef0ff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, -size * 0.16, size * 0.07, 0.15, Math.PI - 0.15);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function layout() {
     const W = canvas.clientWidth, H = canvas.clientHeight;
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#d7ebbc";
-    ctx.fillRect(0, 0, W, H);
     const map = level().map;
     const rows = map.length, cols = map[0].length;
     const size = Math.floor(Math.min((W - 40) / cols, (H - 40) / rows));
     const ox = Math.floor((W - size * cols) / 2);
     const oy = Math.floor((H - size * rows) / 2);
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < cols; x++) {
-        const c = map[y][x];
-        const px = ox + x * size, py = oy + y * size;
-        ctx.fillStyle = c === "#" ? "#7e65aa" : ((x + y) % 2 ? "#eef6d8" : "#e4f0cc");
-        ctx.fillRect(px + 2, py + 2, size - 4, size - 4);
-        if (c === "G") {
-          ctx.fillStyle = "#e7185f";
-          ctx.fillRect(px + size * 0.45, py + size * 0.2, 4, size * 0.55);
-          ctx.beginPath();
-          ctx.moveTo(px + size * 0.48, py + size * 0.22);
-          ctx.lineTo(px + size * 0.78, py + size * 0.34);
-          ctx.lineTo(px + size * 0.48, py + size * 0.46);
-          ctx.fill();
-        }
+    return { W, H, map, rows, cols, size, ox, oy };
+  }
+
+  function draw() {
+    if (!robot) return;
+    const L = layout();
+    ctx.clearRect(0, 0, L.W, L.H);
+    const bg = ctx.createLinearGradient(0, 0, 0, L.H);
+    bg.addColorStop(0, "#152033");
+    bg.addColorStop(1, "#0d1422");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, L.W, L.H);
+
+    for (let y = 0; y < L.rows; y++) {
+      for (let x = 0; x < L.cols; x++) {
+        const c = L.map[y][x];
+        const px = L.ox + x * L.size, py = L.oy + y * L.size;
+        if (c === "#") drawWall(px, py, L.size);
+        else drawFloorTile(px, py, L.size, x, y);
+        if (c === "G") drawGoal(px, py, L.size);
         if (c === "P" && !collected[x + "," + y]) {
-          ctx.fillStyle = "#fecc0f";
-          ctx.beginPath();
-          ctx.arc(px + size / 2, py + size / 2, size * 0.18, 0, Math.PI * 2);
-          ctx.fill();
+          if ((x + y) % 2 === 0) drawGear(px + L.size / 2, py + L.size / 2, L.size, time / 400);
+          else drawChip(px + L.size / 2, py + L.size / 2, L.size, time / 280);
         }
       }
     }
-    if (robot) {
-      const px = ox + robot.x * size + size / 2 + (robot.bump ? Math.sin(robot.bump) * 3 : 0);
-      const py = oy + robot.y * size + size / 2;
-      if (robot.bump) robot.bump -= 1;
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.rotate(robot.dir * Math.PI / 2);
-      ctx.fillStyle = "#56a2d9";
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(-size * 0.28, -size * 0.28, size * 0.56, size * 0.56, 8);
-      else ctx.rect(-size * 0.28, -size * 0.28, size * 0.56, size * 0.56);
-      ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.beginPath();
-      ctx.arc(-size * 0.1, -size * 0.06, size * 0.06, 0, Math.PI * 2);
-      ctx.arc(size * 0.1, -size * 0.06, size * 0.06, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#fecc0f";
-      ctx.beginPath();
-      ctx.moveTo(0, -size * 0.34);
-      ctx.lineTo(size * 0.1, -size * 0.18);
-      ctx.lineTo(-size * 0.1, -size * 0.18);
-      ctx.fill();
-      ctx.restore();
-    }
+
+    const px = L.ox + robot.vx * L.size + L.size / 2 + (robot.bump ? Math.sin(robot.bump) * 3 : 0);
+    const py = L.oy + robot.vy * L.size + L.size / 2;
+    drawRobot(px, py, L.size);
+
     if (message) {
-      ctx.fillStyle = "rgba(255,253,248,0.92)";
-      ctx.fillRect(16, H - 48, W - 32, 34);
-      ctx.fillStyle = "#494948";
+      ctx.fillStyle = "rgba(12, 20, 34, 0.88)";
+      roundRect(16, L.H - 50, L.W - 32, 36, 12);
+      ctx.fill();
+      ctx.fillStyle = "#f4fbff";
       ctx.font = "600 16px Rubik, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(message, W / 2, H - 26);
+      ctx.fillText(message, L.W / 2, L.H - 27);
     }
+  }
+
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    const dt = Math.min(32, ts - last || 16);
+    last = ts;
+    time += dt;
+    if (robot) {
+      robot.vx += (robot.x - robot.vx) * 0.22;
+      robot.vy += (robot.y - robot.vy) * 0.22;
+      let targetDir = robot.dir * Math.PI / 2;
+      let diff = targetDir - robot.vdir;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      robot.vdir += diff * 0.22;
+      if (robot.bump) robot.bump -= 1;
+    }
+    draw();
   }
 
   function start(diff) {
@@ -530,4 +745,5 @@
   renderLevels();
   loadLevel(0);
   resize();
+  requestAnimationFrame(loop);
 })();

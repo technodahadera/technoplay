@@ -1,6 +1,6 @@
 # טכנופליי
 
-טכנופליי הוא אתר משחקים חינוכיים בעברית למועדוני המחשבים של טכנודע. האתר מיועד לכיתות ג׳–ו׳, רץ כאתר סטטי בלי שלב בנייה, ומתאים ל־GitHub Pages.
+טכנופליי הוא אתר משחקים חינוכיים בעברית לחוגי המחשבים של טכנודע. האתר מיועד לכיתות ג׳–ו׳, רץ כאתר סטטי בלי שלב בנייה, ומתאים ל־GitHub Pages.
 
 כתובת האתר: [https://technodahadera.github.io/technoplay/](https://technodahadera.github.io/technoplay/)
 
@@ -35,6 +35,9 @@ python3 -m http.server 8080 --directory /tmp/pages
 - `games/<שם-המשחק>/` — תיקייה נפרדת לכל משחק
 - `assets/logo.png` — לוגו טכנודע
 - `assets/fonts/` — גופן Rubik מקומי
+- `assets/cover-*.jpg` — איורי כריכה לכרטיסי המשחקים ולמסכי הפתיחה
+- `assets/bg-space-nebula.jpg` — רקע חלל למשחק תפוס את החללית
+- `assets/bg-race-skyline.jpg` — קו רקיע למשחק טכנו־רייס
 
 אין חשבונות, אין פרסומות, אין מעקב ואין קישורים חיצוניים מתוך המשחקים.
 
@@ -69,7 +72,8 @@ python3 -m http.server 8080 --directory /tmp/pages
   scoreLabel: "שיא מקומי",
   accent: "#56A2D9",
   accent2: "#51B6BC",
-  icon: "ship"
+  icon: "ship",
+  cover: "assets/cover-my-game.jpg"
 }
 ```
 

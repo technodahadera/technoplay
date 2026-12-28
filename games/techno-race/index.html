@@ -10,28 +10,30 @@
   <style>
     .question-banner {
       position: absolute;
-      top: 12px;
+      top: 14px;
       left: 50%;
       transform: translateX(-50%);
       min-width: min(640px, calc(100% - 24px));
-      background: rgba(255, 253, 248, 0.95);
-      color: #494948;
-      border-radius: 16px;
-      padding: 10px 16px;
+      background: linear-gradient(180deg, rgba(12, 28, 48, 0.82), rgba(10, 22, 38, 0.78));
+      color: #f4fbff;
+      border: 1px solid rgba(120, 220, 255, 0.45);
+      border-radius: 18px;
+      padding: 12px 18px;
       text-align: center;
       display: none;
       z-index: 4;
-      box-shadow: 0 10px 24px rgba(0,0,0,0.2);
+      box-shadow: 0 0 24px rgba(80, 210, 255, 0.28), 0 12px 28px rgba(0,0,0,0.28);
+      backdrop-filter: blur(10px);
     }
     .question-banner.show { display: block; }
-    .question-banner .q-text { font-weight: 700; font-size: 1.15rem; }
+    .question-banner .q-text { font-weight: 800; font-size: 1.18rem; }
     .question-banner .q-text .ltr,
     .question-banner .q-text[dir="ltr"] {
       direction: ltr;
       unicode-bidi: isolate;
       display: inline-block;
     }
-    .question-banner .q-hint { color: #6b6b68; font-size: 0.92rem; margin-top: 4px; }
+    .question-banner .q-hint { color: #b9e7f5; font-size: 0.92rem; margin-top: 4px; }
   </style>
 </head>
 <body class="game-page">
@@ -51,7 +53,10 @@
       <div class="game-actions">
         <button class="btn" id="btn-pause" type="button">השהיה</button>
         <button class="btn" id="btn-restart" type="button">התחלה מחדש</button>
-        <button class="btn" id="btn-mute" type="button">🔊 סאונד</button>
+        <button class="btn btn-mute" id="btn-mute" type="button">
+          <span class="mute-glyph" aria-hidden="true"></span>
+          <span class="mute-label">סאונד</span>
+        </button>
         <button class="btn btn-home" id="btn-home" type="button">חזרה לבית</button>
       </div>
     </header>
@@ -67,7 +72,8 @@
       </div>
 
       <div class="overlay show" id="overlay-start">
-        <div class="panel">
+        <div class="panel panel-hero">
+          <img class="panel-cover" src="../../assets/cover-techno-race.jpg" alt="">
           <h2>טכנו־רייס</h2>
           <p>עברו בין נתיבים עם החצים או A/D. האיצו עם חץ למעלה. אספו מטבעות, התחמקו ממכשולים, ועברו בשער הטורבו בנתיב של התשובה הנכונה.</p>
           <p>המירוץ נמשך עד קו הסיום. בחרו רמה:</p>

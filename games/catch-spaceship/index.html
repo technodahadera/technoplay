@@ -25,7 +25,10 @@
       <div class="game-actions">
         <button class="btn" id="btn-pause" type="button">השהיה</button>
         <button class="btn" id="btn-restart" type="button">התחלה מחדש</button>
-        <button class="btn" id="btn-mute" type="button">🔊 סאונד</button>
+        <button class="btn btn-mute" id="btn-mute" type="button">
+          <span class="mute-glyph" aria-hidden="true"></span>
+          <span class="mute-label">סאונד</span>
+        </button>
         <button class="btn btn-home" id="btn-home" type="button">חזרה לבית</button>
       </div>
     </header>
@@ -37,7 +40,8 @@
       </div>
 
       <div class="overlay show" id="overlay-start">
-        <div class="panel">
+        <div class="panel panel-hero">
+          <img class="panel-cover" src="../../assets/cover-catch-spaceship.jpg" alt="">
           <h2>תפוס את החללית</h2>
           <p>הזיזו את הרחפת עם החצים, A/D או העכבר. תפסו חלליות, כוכבים ובונוסים, והתחמקו ממטאורים. קומבו מעלה את הניקוד!</p>
           <p>בחרו רמה:</p>
