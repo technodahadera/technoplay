@@ -8,7 +8,10 @@
     function render() {
       const muted = TechnoAudio.isMuted();
       button.setAttribute("aria-pressed", muted ? "true" : "false");
-      button.textContent = muted ? "🔇 מושתק" : "🔊 סאונד";
+      button.classList.toggle("is-muted", muted);
+      const label = button.querySelector(".mute-label");
+      if (label) label.textContent = muted ? "מושתק" : "סאונד";
+      else button.textContent = muted ? "מושתק" : "סאונד";
       button.title = muted ? "הפעלת סאונד" : "השתקת סאונד";
     }
     button.addEventListener("click", function () {

@@ -24,7 +24,10 @@
       <div class="game-actions">
         <button class="btn" id="btn-pause" type="button">השהיה</button>
         <button class="btn" id="btn-restart" type="button">התחלה מחדש</button>
-        <button class="btn" id="btn-mute" type="button">🔊 סאונד</button>
+        <button class="btn btn-mute" id="btn-mute" type="button">
+          <span class="mute-glyph" aria-hidden="true"></span>
+          <span class="mute-label">סאונד</span>
+        </button>
         <button class="btn btn-home" id="btn-home" type="button">חזרה לבית</button>
       </div>
     </header>
@@ -53,9 +56,10 @@
     </div>
 
     <div class="overlay show" id="overlay-start">
-      <div class="panel">
+      <div class="panel panel-hero">
+        <img class="panel-cover" src="../../assets/cover-robo-code.jpg" alt="">
         <h2>רובו־קוד</h2>
-        <p>הרכיבו פקודות והובילו את הרובוט במעבדה. אספו את כל החלקים והגיעו לדגל. בשלבים המתקדמים תוכלו להשתמש בלולאות ובתנאים.</p>
+        <p>הרכיבו פקודות והובילו את הרובוט במעבדה. אספו את כל החלקים והגיעו ליעד. בשלבים המתקדמים תוכלו להשתמש בלולאות ובתנאים.</p>
         <p>בחרו רמה:</p>
         <div class="diff-row">
           <button class="diff-btn diff-easy" data-diff="easy" type="button">קל<br><small>כיתות ג׳–ד׳</small></button>
