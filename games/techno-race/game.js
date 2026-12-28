@@ -276,7 +276,7 @@
     badge.textContent = figure.monogram;
     badge.style.background = "radial-gradient(circle at 32% 28%, #fff6d0, " + figure.accentColor + ")";
     document.getElementById("figure-title").textContent = "העליתם לרכב את " + figure.name + "!";
-    document.getElementById("figure-meta").textContent = figure.title + " · " + figure.years + " · " + figure.category;
+    document.getElementById("figure-meta").innerHTML = figure.title + " · <span class=\"ltr\">" + figure.years + "</span> · " + figure.category;
     document.getElementById("figure-facts").innerHTML = figure.facts.map(function (fact) {
       return "<li>" + fact + "</li>";
     }).join("");
@@ -314,7 +314,7 @@
     const figure = selectedId ? TechnoFigures.byId(selectedId) : null;
     if (figure && have.indexOf(figure.id) !== -1) {
       detail.hidden = false;
-      detail.innerHTML = "<strong>" + figure.name + "</strong><p>" + figure.title + " · " + figure.years + "</p><ol class='fact-list'>" +
+      detail.innerHTML = "<strong>" + figure.name + "</strong><p>" + figure.title + " · <span class=\"ltr\">" + figure.years + "</span></p><ol class='fact-list'>" +
         figure.facts.map(function (fact) { return "<li>" + fact + "</li>"; }).join("") + "</ol>";
     } else {
       detail.hidden = true;
