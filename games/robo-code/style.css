@@ -185,6 +185,70 @@ body.robo-page .game-shell {
   font-family: inherit;
 }
 
+.concept-pill {
+  display: inline-flex;
+  align-items: center;
+  margin: 8px 0 6px;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: linear-gradient(180deg, #3ad0c8, #1f9aa8);
+  color: #062028;
+  font-weight: 800;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.35) inset, 0 3px 0 #14727c;
+}
+
+.concept-hint {
+  margin-top: 0;
+}
+
+.grade-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+
+.grade-tabs button {
+  border: 0;
+  border-radius: 12px;
+  padding: 8px 4px;
+  background: #24344c;
+  color: #e8eef6;
+  font-weight: 800;
+  font-size: 0.82rem;
+}
+
+.grade-tabs button.current {
+  background: linear-gradient(180deg, #f0c14a, #d08910);
+  color: #2a1c08;
+}
+
+.glossary-btn {
+  width: 100%;
+  margin: 8px 0 4px;
+}
+
+.concept-win {
+  background: #eef7fb;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin: 0 0 14px;
+  text-align: right;
+}
+
+.concept-win h3 {
+  margin: 0 0 6px;
+}
+
+.concept-win p {
+  margin: 0 0 8px;
+}
+
+body.robo-page .overlay {
+  z-index: 8;
+}
+
 @media (max-width: 980px) {
   .robo-layout {
     grid-template-columns: 1fr;

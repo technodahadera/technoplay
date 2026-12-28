@@ -36,6 +36,13 @@
       <aside class="robo-side">
         <h2 id="level-title">בחרו שלב</h2>
         <p id="level-hint" class="hint"></p>
+        <button class="concept-pill" id="concept-pill" type="button">מושג השלב</button>
+        <p class="hint concept-hint" id="concept-hint" hidden></p>
+        <div class="grade-tabs" id="grade-tabs">
+          <button type="button" data-grade="easy">כיתה ג׳</button>
+          <button type="button" data-grade="mid">כיתה ד׳</button>
+          <button type="button" data-grade="hard">כיתות ה׳–ו׳</button>
+        </div>
         <div class="level-grid" id="level-grid"></div>
         <div class="palette" id="palette"></div>
         <div class="run-row">
@@ -48,6 +55,7 @@
           <button class="btn" id="btn-clear" type="button">ניקוי תוכנית</button>
         </div>
         <p class="hint">לחצו על פקודה כדי להוסיף אותה. לחצו על פקודה בתוכנית כדי לבחור ולערוך.</p>
+        <button class="btn glossary-btn" id="btn-glossary" type="button">מילון המתכנת הצעיר (0 / 12)</button>
       </aside>
       <section class="robo-main">
         <canvas id="lab" width="900" height="620"></canvas>
@@ -59,12 +67,12 @@
       <div class="panel panel-hero">
         <img class="panel-cover" src="../../assets/cover-robo-code.jpg" alt="">
         <h2>רובו־קוד</h2>
-        <p>הרכיבו פקודות והובילו את הרובוט במעבדה. אספו את כל החלקים והגיעו ליעד. בשלבים המתקדמים תוכלו להשתמש בלולאות ובתנאים.</p>
-        <p>בחרו רמה:</p>
+        <p>הרכיבו פקודות והובילו את הרובוט במעבדה. אספו את כל החלקים והגיעו ליעד. בכל שלב לומדים מושג אמיתי מתכנות ומרובוטיקה.</p>
+        <p>בחרו רמה לפי הכיתה. אפשר להתחיל ישר בשלבים של הכיתה, בלי לחכות ולפתוח הכול משלב 1:</p>
         <div class="diff-row">
-          <button class="diff-btn diff-easy" data-diff="easy" type="button">קל<br><small>כיתות ג׳–ד׳</small></button>
-          <button class="diff-btn diff-mid" data-diff="mid" type="button">בינוני</button>
-          <button class="diff-btn diff-hard" data-diff="hard" type="button">מאתגר<br><small>כיתות ה׳–ו׳</small></button>
+          <button class="diff-btn diff-easy" data-diff="easy" type="button">כיתה ג׳<br><small>שלבים 1–5</small></button>
+          <button class="diff-btn diff-mid" data-diff="mid" type="button">כיתה ד׳<br><small>שלבים 6–10</small></button>
+          <button class="diff-btn diff-hard" data-diff="hard" type="button">כיתות ה׳–ו׳<br><small>שלבים 11–15</small></button>
         </div>
       </div>
     </div>
@@ -81,10 +89,28 @@
       </div>
     </div>
 
+    <div class="overlay" id="overlay-glossary">
+      <div class="panel panel-wide">
+        <h2>מילון המתכנת הצעיר</h2>
+        <p id="glossary-count">נפתחו 0 מתוך 12 מושגים</p>
+        <div class="collect-grid" id="glossary-grid"></div>
+        <div class="collect-detail" id="glossary-detail" hidden></div>
+        <div class="panel-actions">
+          <button class="btn btn-primary" id="btn-glossary-close" type="button">סגירה</button>
+        </div>
+      </div>
+    </div>
+
     <div class="overlay" id="overlay-win">
       <div class="panel">
         <h2>כל הכבוד!</h2>
         <p id="win-text"></p>
+        <div class="concept-win" id="concept-win">
+          <div class="learn-kicker">למדתם מושג חדש!</div>
+          <h3 id="concept-win-name"></h3>
+          <p id="concept-win-text"></p>
+          <p id="concept-win-example"></p>
+        </div>
         <div class="panel-actions">
           <button class="btn btn-primary" id="btn-next" type="button">לשלב הבא</button>
           <button class="btn" id="btn-retry" type="button">לנסות שוב</button>
@@ -97,6 +123,7 @@
   <script src="../../js/audio.js"></script>
   <script src="../../js/shared.js"></script>
   <script src="levels.js"></script>
+  <script src="concepts.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@ window.TECHNOPLAY_GAMES = [
   {
     id: "catch-spaceship",
     title: "תפוס את החללית",
-    description: "הטיסו רחפת, תפסו חלליות וכוכבים, והתחמקו ממטאורים. משחק מהיר עם קומבואים ובונוסים.",
+    description: "הטיסו רחפת, תפסו חלליות, ואספו כמוסות ידע עם עובדות על כדור הארץ והחלל.",
     grades: "כיתות ג׳–ו׳",
     path: "games/catch-spaceship/index.html",
     cover: "assets/cover-catch-spaceship.jpg",
@@ -19,7 +19,7 @@ window.TECHNOPLAY_GAMES = [
   {
     id: "techno-race",
     title: "טכנו־רייס",
-    description: "מירוץ עתידני מול מכוניות יריבות. אספו מטבעות, עברו שערי טורבו וענו נכון כדי לקבל האצה.",
+    description: "מירוץ עתידני: אספו מטבעות, עברו שערי טורבו, והעלו לרכב אישים ישראלים כדי ללמוד עליהם.",
     grades: "כיתות ג׳–ו׳",
     path: "games/techno-race/index.html",
     cover: "assets/cover-techno-race.jpg",
@@ -32,7 +32,7 @@ window.TECHNOPLAY_GAMES = [
   {
     id: "robo-code",
     title: "רובו־קוד",
-    description: "הרכיבו פקודות, הובילו רובוט במעבדה, אספו חלקים והגיעו ליעד. חשיבה חישובית בשלבים.",
+    description: "הרכיבו פקודות, הובילו רובוט במעבדה, ולמדו מושגי תכנות ורובוטיקה בכל שלב.",
     grades: "כיתות ג׳–ו׳",
     path: "games/robo-code/index.html",
     cover: "assets/cover-robo-code.jpg",

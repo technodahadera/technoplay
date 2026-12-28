@@ -48,6 +48,7 @@
         <span class="hud-chip" id="hud-speed">מהירות: 0</span>
         <span class="hud-chip" id="hud-dist">נותרו: 0 מ׳</span>
         <span class="hud-chip" id="hud-place">מקום: 1</span>
+        <span class="hud-chip hud-passenger" id="hud-passenger">נוסע: —</span>
         <span class="hud-chip" id="hud-best">שיא: 0</span>
       </div>
       <div class="game-actions">
@@ -76,12 +77,14 @@
           <img class="panel-cover" src="../../assets/cover-techno-race.jpg" alt="">
           <h2>טכנו־רייס</h2>
           <p>עברו בין נתיבים עם החצים או A/D. האיצו עם חץ למעלה. אספו מטבעות, התחמקו ממכשולים, ועברו בשער הטורבו בנתיב של התשובה הנכונה.</p>
+          <p>לאורך המסלול מחכים אישים ישראלים. העלו אותם לרכב, קראו כמה עובדות, והמשיכו עם טורבו!</p>
           <p>המירוץ נמשך עד קו הסיום. בחרו רמה:</p>
           <div class="diff-row">
-            <button class="diff-btn diff-easy" data-diff="easy" type="button">קל<br><small>כיתות ג׳–ד׳</small></button>
-            <button class="diff-btn diff-mid" data-diff="mid" type="button">בינוני</button>
-            <button class="diff-btn diff-hard" data-diff="hard" type="button">מאתגר<br><small>כיתות ה׳–ו׳</small></button>
+            <button class="diff-btn diff-easy" data-diff="easy" type="button">כיתה ג׳<br><small>קצב רגוע ושאלות קלות</small></button>
+            <button class="diff-btn diff-mid" data-diff="mid" type="button">כיתה ד׳<br><small>קצב בינוני</small></button>
+            <button class="diff-btn diff-hard" data-diff="hard" type="button">כיתות ה׳–ו׳<br><small>קצב מאתגר</small></button>
           </div>
+          <button class="btn learn-btn" id="btn-album" type="button">אלבום האישים: 0 / 15</button>
         </div>
       </div>
 
@@ -103,7 +106,37 @@
           <p id="over-text"></p>
           <div class="panel-actions">
             <button class="btn btn-primary" id="btn-again" type="button">מירוץ נוסף</button>
+            <button class="btn" id="btn-album-over" type="button">אלבום האישים: 0 / 15</button>
             <button class="btn btn-home" id="btn-home-3" type="button">חזרה לבית</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="overlay-figure">
+        <div class="panel panel-learn">
+          <div class="learn-kicker">אוספים אישים ישראלים</div>
+          <div class="figure-hero">
+            <div class="figure-badge" id="figure-badge">ב״ג</div>
+            <div>
+              <h2 id="figure-title">העליתם לרכב את דוד בן־גוריון!</h2>
+              <p class="figure-meta" id="figure-meta"></p>
+            </div>
+          </div>
+          <ol class="fact-list" id="figure-facts"></ol>
+          <div class="panel-actions">
+            <button class="btn btn-primary" id="btn-figure-continue" type="button">המשך במירוץ (+טורבו!)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="overlay-album">
+        <div class="panel panel-wide">
+          <h2>אלבום האישים</h2>
+          <p id="album-count">נאספו 0 מתוך 15</p>
+          <div class="collect-grid" id="album-grid"></div>
+          <div class="collect-detail" id="album-detail" hidden></div>
+          <div class="panel-actions">
+            <button class="btn btn-primary" id="btn-album-close" type="button">סגירה</button>
           </div>
         </div>
       </div>
@@ -114,6 +147,7 @@
   <script src="../../js/audio.js"></script>
   <script src="../../js/shared.js"></script>
   <script src="questions.js"></script>
+  <script src="figures.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

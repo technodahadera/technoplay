@@ -9,7 +9,8 @@
     {
       id: 1,
       title: "צעד ראשון",
-      band: "קל",
+      band: "כיתה ג׳",
+      conceptId: "sequence",
       hint: "הזיזו את הרובוט קדימה עד הדגל.",
       par: 4,
       allowed: ["forward"],
@@ -24,7 +25,8 @@
     {
       id: 2,
       title: "פונים ימינה",
-      band: "קל",
+      band: "כיתה ג׳",
+      conceptId: "directions",
       hint: "קדימה, פנייה, ועוד קדימה.",
       par: 5,
       allowed: ["forward", "left", "right"],
@@ -41,7 +43,8 @@
     {
       id: 3,
       title: "אוספים חלק",
-      band: "קל",
+      band: "כיתה ג׳",
+      conceptId: "algorithm",
       hint: "עברו על החלק הצהוב ואז הגיעו לדגל.",
       par: 5,
       allowed: ["forward", "left", "right"],
@@ -56,7 +59,8 @@
     {
       id: 4,
       title: "מסלול בצורת ר",
-      band: "קל",
+      band: "כיתה ג׳",
+      conceptId: "path-planning",
       hint: "שתי פניות יובילו אתכם ליעד.",
       par: 10,
       allowed: ["forward", "left", "right"],
@@ -73,7 +77,8 @@
     {
       id: 5,
       title: "שני חלקים",
-      band: "קל",
+      band: "כיתה ג׳",
+      conceptId: "decompose",
       hint: "אספו את שני החלקים לפני הדגל.",
       par: 12,
       allowed: ["forward", "left", "right"],
@@ -90,7 +95,8 @@
     {
       id: 6,
       title: "לולאה ראשונה",
-      band: "בינוני",
+      band: "כיתה ד׳",
+      conceptId: "loop",
       hint: "במקום שש פקודות קדימה, השתמשו בחזור.",
       par: 2,
       allowed: ["forward", "left", "right", "repeat"],
@@ -105,7 +111,8 @@
     {
       id: 7,
       title: "מסדרון ארוך",
-      band: "בינוני",
+      band: "כיתה ד׳",
+      conceptId: "efficiency",
       hint: "לולאה אחת יכולה לעבור מסדרון שלם.",
       par: 8,
       allowed: ["forward", "left", "right", "repeat"],
@@ -122,7 +129,8 @@
     {
       id: 8,
       title: "סיבוב עם חזור",
-      band: "בינוני",
+      band: "כיתה ד׳",
+      conceptId: "step-check",
       hint: "חזרו על אותה תבנית של הליכה ופנייה.",
       par: 8,
       allowed: ["forward", "left", "right", "repeat"],
@@ -140,7 +148,8 @@
     {
       id: 9,
       title: "מעקף קירות",
-      band: "בינוני",
+      band: "כיתה ד׳",
+      conceptId: "debug",
       hint: "תכננו מסלול סביב הקירות ואספו את החלק.",
       par: 15,
       allowed: ["forward", "left", "right", "repeat"],
@@ -158,7 +167,8 @@
     {
       id: 10,
       title: "אם יש קיר",
-      band: "מאתגר",
+      band: "כיתה ד׳",
+      conceptId: "condition",
       hint: "אם יש קיר מלפנים, פנו. אחרת המשיכו קדימה.",
       par: 5,
       allowed: ["forward", "left", "right", "repeat", "ifWall", "ifClear"],
@@ -176,7 +186,8 @@
     {
       id: 11,
       title: "איסוף בלולאה",
-      band: "מאתגר",
+      band: "כיתות ה׳–ו׳",
+      conceptId: "efficiency",
       hint: "שלושה חלקים בשורה — לולאה תחסוך פקודות.",
       par: 4,
       allowed: ["forward", "left", "right", "repeat", "ifWall", "ifClear"],
@@ -192,7 +203,8 @@
     {
       id: 12,
       title: "מעבדה צפופה",
-      band: "מאתגר",
+      band: "כיתות ה׳–ו׳",
+      conceptId: "decompose",
       hint: "שלבו לולאות ופניות כדי לאסוף הכול.",
       par: 14,
       allowed: ["forward", "left", "right", "repeat", "ifWall", "ifClear"],
@@ -221,7 +233,8 @@
     {
       id: 13,
       title: "תנאי ומסדרון",
-      band: "מאתגר",
+      band: "כיתות ה׳–ו׳",
+      conceptId: "sensors",
       hint: "השתמשו בתנאי קיר כדי לפנות בזמן הנכון.",
       par: 5,
       allowed: ["forward", "left", "right", "repeat", "ifWall", "ifClear"],
@@ -238,7 +251,8 @@
     {
       id: 14,
       title: "ארבעה חלקים",
-      band: "מאתגר",
+      band: "כיתות ה׳–ו׳",
+      conceptId: "debug",
       hint: "אספו את כל החלקים בדרך לדגל.",
       par: 14,
       allowed: ["forward", "left", "right", "repeat", "ifWall", "ifClear"],
@@ -269,7 +283,8 @@
     {
       id: 15,
       title: "אתגר המהנדסים",
-      band: "מאתגר",
+      band: "כיתות ה׳–ו׳",
+      conceptId: "space-robots",
       hint: "תכננו מסלול יעיל עם לולאות ותנאים.",
       par: 14,
       allowed: ["forward", "left", "right", "repeat", "ifWall", "ifClear"],

@@ -5,22 +5,14 @@
   const overlayPause = document.getElementById("overlay-pause");
   const overlayFact = document.getElementById("overlay-fact");
   const overlayOver = document.getElementById("overlay-over");
-
-  const FACTS = [
-    "השמש היא כוכב, והיא כל כך גדולה שבתוכה היו נכנסים יותר ממיליון כדורי ארץ.",
-    "על הירח אין אוויר, ולכן עקבות של אסטרונאוטים יכולים להישאר שם שנים רבות.",
-    "יום אחד על נוגה ארוך יותר משנה שלמה על נוגה — כלומר סיבוב סביב עצמו ארוך מהקפה סביב השמש.",
-    "שביל החלב הוא הגלקסיה שלנו, ויש בה מאות מיליארדי כוכבים.",
-    "אור מהשמש מגיע לכדור הארץ בערך תוך 8 דקות.",
-    "צדק הוא כוכב הלכת הגדול במערכת השמש, ויש לו סערה ענקית שנקראת הכתם האדום הגדול.",
-    "תחנת החלל הבינלאומית מקיפה את כדור הארץ בערך כל 90 דקות.",
-    "כוכב שביט עשוי מקרח ואבק, וכשהוא מתקרב לשמש נוצר לו זנב זוהר."
-  ];
+  const overlayCapsule = document.getElementById("overlay-capsule");
+  const overlayFacts = document.getElementById("overlay-facts");
+  const FACT_BANK = (window.SpaceFacts && SpaceFacts.list) || [];
 
   const DIFF = {
-    easy: { speed: 0.82, meteor: 0.16, spawn: 0.78, lives: 4, label: "קל" },
-    mid: { speed: 1, meteor: 0.24, spawn: 0.92, lives: 3, label: "בינוני" },
-    hard: { speed: 1.22, meteor: 0.34, spawn: 1.08, lives: 3, label: "מאתגר" }
+    easy: { speed: 0.7, meteor: 0.12, spawn: 0.68, lives: 5, label: "כיתה ג׳", band: "easy" },
+    mid: { speed: 0.92, meteor: 0.22, spawn: 0.88, lives: 4, label: "כיתה ד׳", band: "mid" },
+    hard: { speed: 1.22, meteor: 0.34, spawn: 1.08, lives: 3, label: "כיתות ה׳–ו׳", band: "hard" }
   };
 
   const SHIP_PALETTES = [
@@ -35,16 +27,17 @@
 
   const keys = { left: false, right: false };
   let W = 1280, H = 720;
-  let running = false, paused = false, over = false, waitingFact = false;
+  let running = false, paused = false, over = false, waitingFact = false, waitingCapsule = false;
   let difficulty = DIFF.mid;
   let score = 0, lives = 3, level = 1, combo = 0, bestCombo = 0;
-  let spawnTimer = 0, levelScore = 0, shake = 0, flash = 0;
+  let spawnTimer = 0, capsuleTimer = 0, capsuleWait = 13000, levelScore = 0, shake = 0, flash = 0, grace = 0;
   let player, items, particles, popups, starsBg, dust, power;
   let mouseX = null;
   let last = 0;
   let raf = 0;
-  let factIndex = 0;
   let time = 0;
+  let pendingFact = null;
+  let factsOpen = false;
 
   function resize() {
     const wrap = canvas.parentElement;
@@ -103,12 +96,17 @@
     combo = 0;
     bestCombo = 0;
     spawnTimer = 0;
+    capsuleTimer = 0;
+    capsuleWait = 12000 + Math.random() * 3000;
     levelScore = 0;
     shake = 0;
     flash = 0;
+    grace = 0;
     over = false;
     paused = false;
     waitingFact = false;
+    waitingCapsule = false;
+    pendingFact = null;
     items = [];
     particles = [];
     popups = [];
@@ -126,7 +124,64 @@
     document.getElementById("hud-lives").textContent = "חיים: " + lives;
     document.getElementById("hud-level").textContent = "שלב: " + level;
     document.getElementById("hud-combo").textContent = "קומבו: " + combo;
+    document.getElementById("hud-facts").textContent = "עובדות: " + collectedFactIds().length + " / 30";
     document.getElementById("hud-best").textContent = "שיא: " + TechnoShared.formatScore(TechnoStorage.getHighScore("catch-spaceship"));
+    refreshFactButtons();
+  }
+
+  function collectedFactIds() {
+    const progress = TechnoStorage.getProgress("catch-spaceship") || {};
+    return Array.isArray(progress.facts) ? progress.facts.slice() : [];
+  }
+
+  function saveFact(id) {
+    const ids = collectedFactIds();
+    if (ids.indexOf(id) === -1) ids.push(id);
+    TechnoStorage.setProgress("catch-spaceship", { facts: ids });
+    return ids;
+  }
+
+  function refreshFactButtons() {
+    const n = collectedFactIds().length;
+    const label = "אוסף עובדות (" + n + " / 30)";
+    const a = document.getElementById("btn-facts");
+    const b = document.getElementById("btn-facts-over");
+    if (a) a.textContent = label;
+    if (b) b.textContent = label;
+  }
+
+  function pickFact() {
+    const have = collectedFactIds();
+    const unseen = FACT_BANK.filter(function (f) { return have.indexOf(f.id) === -1; });
+    const pool = unseen.length ? unseen : FACT_BANK;
+    const band = difficulty.band || "mid";
+    const matched = pool.filter(function (f) { return f.band === band; });
+    const fallback = pool.filter(function (f) {
+      if (band === "easy") return f.band !== "hard";
+      if (band === "hard") return f.band !== "easy";
+      return true;
+    });
+    return TechnoShared.choice(matched.length ? matched : (fallback.length ? fallback : pool));
+  }
+
+  function spawnCapsule() {
+    const fact = pickFact();
+    if (!fact) return;
+    items.push({
+      type: "capsule",
+      topic: fact.topic,
+      fact: fact,
+      x: TechnoShared.rand(50, W - 50),
+      y: -42,
+      r: 28,
+      vy: 1.55 * difficulty.speed,
+      rot: 0,
+      vr: 0.02,
+      bob: Math.random() * Math.PI * 2,
+      palette: SHIP_PALETTES[0],
+      shape: null,
+      seed: Math.random() * 100
+    });
   }
 
   function show(el, on) {
@@ -208,8 +263,8 @@
     waitingFact = true;
     running = false;
     TechnoAudio.level();
-    document.getElementById("fact-text").textContent = FACTS[factIndex % FACTS.length];
-    factIndex += 1;
+    const fact = pickFact();
+    document.getElementById("fact-text").textContent = fact ? (fact.title + " — " + fact.text) : "המשיכו לחקור את החלל!";
     show(overlayFact, true);
   }
 
@@ -224,6 +279,7 @@
   }
 
   function hitMeteor() {
+    if (grace > 0 || waitingCapsule) return;
     if (power.shield > 0) {
       power.shield = 0;
       TechnoAudio.bonus();
@@ -287,7 +343,81 @@
       TechnoAudio.bonus();
       popup(it.x, it.y, "חיים נוספים!", "#9dffb0");
       addScore(10, it.x, it.y);
+    } else if (it.type === "capsule") {
+      catchCapsule(it);
     }
+  }
+
+  function catchCapsule(it) {
+    const fact = it.fact;
+    if (!fact) return;
+    pendingFact = fact;
+    waitingCapsule = true;
+    running = false;
+    score += 100;
+    TechnoStorage.setHighScore("catch-spaceship", score);
+    TechnoAudio.star();
+    burst(it.x, it.y, fact.topic === "כדור הארץ" ? "#5ec8ff" : "#ffd36a", 26, { glow: true });
+    popup(it.x, it.y, "+100 כמוסת ידע", "#ffe27a");
+    saveFact(fact.id);
+    document.getElementById("capsule-kicker").textContent = fact.topic === "כדור הארץ" ? "כמוסת ידע · כדור הארץ" : "כמוסת ידע · החלל";
+    document.getElementById("capsule-title").textContent = fact.topic === "כדור הארץ" ? "גיליתם עובדת כדור הארץ!" : "גיליתם עובדת חלל!";
+    document.getElementById("capsule-headline").textContent = fact.title;
+    document.getElementById("capsule-text").textContent = fact.text;
+    show(overlayCapsule, true);
+    updateHud();
+  }
+
+  function continueAfterCapsule() {
+    if (!waitingCapsule) return;
+    waitingCapsule = false;
+    pendingFact = null;
+    show(overlayCapsule, false);
+    grace = 1.5;
+    running = !over;
+    updateHud();
+  }
+
+  function renderFactsAlbum(selectedId) {
+    const have = collectedFactIds();
+    document.getElementById("facts-count").textContent = "נאספו " + have.length + " מתוך 30";
+    const grid = document.getElementById("facts-grid");
+    grid.innerHTML = FACT_BANK.map(function (fact) {
+      const open = have.indexOf(fact.id) !== -1;
+      const color = fact.topic === "כדור הארץ" ? "#2f86c8" : "#d4a017";
+      return '<button class="collect-card' + (open ? "" : " is-locked") + '" type="button" data-fact="' + fact.id + '"' + (open ? "" : " disabled") + ">" +
+        '<div class="mini-badge" style="background:' + color + '">' + (open ? (fact.topic === "כדור הארץ" ? "ארץ" : "חלל") : "?") + "</div>" +
+        "<strong>" + (open ? fact.title : "עדיין לא התגלתה") + "</strong>" +
+        "<span>" + (open ? fact.topic : "תפסו כמוסת ידע") + "</span>" +
+        "</button>";
+    }).join("");
+    const detail = document.getElementById("facts-detail");
+    const fact = selectedId ? SpaceFacts.byId(selectedId) : null;
+    if (fact && have.indexOf(fact.id) !== -1) {
+      detail.hidden = false;
+      detail.innerHTML = "<strong>" + fact.title + "</strong><p>" + fact.topic + "</p><p>" + fact.text + "</p>";
+    } else {
+      detail.hidden = true;
+      detail.innerHTML = "";
+    }
+    grid.querySelectorAll("[data-fact]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        TechnoAudio.click();
+        renderFactsAlbum(btn.getAttribute("data-fact"));
+      });
+    });
+  }
+
+  function openFactsAlbum() {
+    factsOpen = true;
+    renderFactsAlbum(null);
+    show(overlayFacts, true);
+    TechnoAudio.click();
+  }
+
+  function closeFactsAlbum() {
+    factsOpen = false;
+    show(overlayFacts, false);
   }
 
   function update(dt) {
@@ -345,13 +475,20 @@
     ["magnet", "dbl"].forEach(function (k) {
       if (power[k] > 0) power[k] = Math.max(0, power[k] - dt / 1000);
     });
+    if (grace > 0) grace = Math.max(0, grace - dt / 1000);
 
     spawnTimer += dt;
+    capsuleTimer += dt;
     const interval = Math.max(240, 620 / (difficulty.spawn + level * 0.06));
     if (spawnTimer > interval) {
       spawnTimer = 0;
       spawnItem();
       if (level > 3 && Math.random() < 0.28) spawnItem();
+    }
+    if (capsuleTimer > capsuleWait) {
+      capsuleTimer = 0;
+      capsuleWait = 12000 + Math.random() * 3000;
+      spawnCapsule();
     }
 
     for (let i = items.length - 1; i >= 0; i--) {
@@ -400,7 +537,7 @@
         continue;
       }
       if (it.y > H + 40) {
-        if (it.type !== "meteor") combo = 0;
+        if (it.type !== "meteor" && it.type !== "capsule") combo = 0;
         items.splice(i, 1);
         updateHud();
       }
@@ -659,6 +796,42 @@
       ctx.moveTo(-10, 0); ctx.lineTo(10, 0);
       ctx.moveTo(0, -10); ctx.lineTo(0, 10);
       ctx.stroke();
+    } else if (it.type === "capsule") {
+      const earth = it.topic === "כדור הארץ";
+      const pulse = 1 + Math.sin(it.bob * 2) * 0.08;
+      ctx.scale(pulse, pulse);
+      ctx.shadowColor = earth ? "#5ec8ff" : "#ffd36a";
+      ctx.shadowBlur = 22;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.strokeStyle = earth ? "rgba(120, 220, 255, 0.7)" : "rgba(255, 214, 90, 0.75)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      const orb = ctx.createRadialGradient(-7, -8, 3, 0, 0, 22);
+      if (earth) {
+        orb.addColorStop(0, "#f4ffff");
+        orb.addColorStop(0.35, "#5ec8ff");
+        orb.addColorStop(1, "#1d5f9a");
+      } else {
+        orb.addColorStop(0, "#fff8dc");
+        orb.addColorStop(0.35, "#ffd36a");
+        orb.addColorStop(1, "#c47a10");
+      }
+      ctx.fillStyle = orb;
+      ctx.beginPath();
+      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(-7, -8, 14, 11);
+      ctx.fillStyle = earth ? "#1d5f9a" : "#8a5410";
+      ctx.fillRect(-5, -6, 10, 1.6);
+      ctx.fillRect(-5, -3, 10, 1.6);
+      ctx.fillRect(-5, 0, 7, 1.6);
+      ctx.fillStyle = "#fff6b0";
+      ctx.beginPath();
+      ctx.arc(10, -12, 2.2, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       const colors = {
         magnet: ["#d7b6ff", "#7a4dcc"],
@@ -769,6 +942,13 @@
       ctx.restore();
     });
     ctx.globalAlpha = 1;
+    if (grace > 0) {
+      ctx.strokeStyle = "rgba(180, 240, 255, 0.8)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(player.x, player.y, 70, 52, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     if (power.dbl > 0 || power.magnet > 0) {
       ctx.fillStyle = "rgba(255,255,255,0.92)";
       ctx.font = "700 16px Rubik, sans-serif";
@@ -803,13 +983,15 @@
     show(overlayStart, false);
     show(overlayOver, false);
     show(overlayPause, false);
+    show(overlayCapsule, false);
+    show(overlayFacts, false);
     running = true;
     canvas.focus();
   }
 
   function togglePause() {
     if (!running && !paused) return;
-    if (waitingFact || over || overlayStart.classList.contains("show")) return;
+    if (waitingFact || waitingCapsule || factsOpen || over || overlayStart.classList.contains("show")) return;
     paused = !paused;
     running = !paused;
     show(overlayPause, paused);
@@ -822,11 +1004,17 @@
     paused = false;
     over = false;
     waitingFact = false;
+    waitingCapsule = false;
+    factsOpen = false;
+    pendingFact = null;
     show(overlayPause, false);
     show(overlayOver, false);
     show(overlayFact, false);
+    show(overlayCapsule, false);
+    show(overlayFacts, false);
     show(overlayStart, true);
     document.getElementById("btn-pause").textContent = "השהיה";
+    refreshFactButtons();
   }
 
   document.querySelectorAll("[data-diff]").forEach(function (btn) {
@@ -838,6 +1026,10 @@
   document.getElementById("btn-restart-2").addEventListener("click", restartToMenu);
   document.getElementById("btn-again").addEventListener("click", restartToMenu);
   document.getElementById("btn-fact").addEventListener("click", continueLevel);
+  document.getElementById("btn-capsule").addEventListener("click", continueAfterCapsule);
+  document.getElementById("btn-facts").addEventListener("click", openFactsAlbum);
+  document.getElementById("btn-facts-over").addEventListener("click", openFactsAlbum);
+  document.getElementById("btn-facts-close").addEventListener("click", closeFactsAlbum);
   function home() { TechnoShared.goHome("../../index.html"); }
   document.getElementById("btn-home").addEventListener("click", home);
   document.getElementById("btn-home-2").addEventListener("click", home);
@@ -847,6 +1039,16 @@
   window.addEventListener("keydown", function (e) {
     if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A" || e.key === "ש") keys.left = true;
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "D" || e.key === "ג") keys.right = true;
+    if (waitingCapsule && (e.key === " " || e.key === "Enter")) {
+      e.preventDefault();
+      continueAfterCapsule();
+      return;
+    }
+    if (factsOpen && (e.key === "Escape" || e.key === " " || e.key === "Enter")) {
+      e.preventDefault();
+      closeFactsAlbum();
+      return;
+    }
     if (e.key === " " || e.key === "Escape" || e.key === "p" || e.key === "P") {
       e.preventDefault();
       togglePause();
@@ -887,5 +1089,6 @@
   resize();
   resetGame();
   updateHud();
+  refreshFactButtons();
   raf = requestAnimationFrame(loop);
 })();

@@ -20,6 +20,7 @@
         <span class="hud-chip" id="hud-lives">חיים: 3</span>
         <span class="hud-chip" id="hud-level">שלב: 1</span>
         <span class="hud-chip" id="hud-combo">קומבו: 0</span>
+        <span class="hud-chip" id="hud-facts">עובדות: 0 / 30</span>
         <span class="hud-chip" id="hud-best">שיא: 0</span>
       </div>
       <div class="game-actions">
@@ -44,12 +45,14 @@
           <img class="panel-cover" src="../../assets/cover-catch-spaceship.jpg" alt="">
           <h2>תפוס את החללית</h2>
           <p>הזיזו את הרחפת עם החצים, A/D או העכבר. תפסו חלליות, כוכבים ובונוסים, והתחמקו ממטאורים. קומבו מעלה את הניקוד!</p>
+          <p>מדי פעם יורדת כמוסת ידע זוהרת. תפסו אותה, קראו עובדה על כדור הארץ או על החלל, והמשיכו במשחק.</p>
           <p>בחרו רמה:</p>
           <div class="diff-row">
-            <button class="diff-btn diff-easy" data-diff="easy" type="button">קל<br><small>כיתות ג׳–ד׳</small></button>
-            <button class="diff-btn diff-mid" data-diff="mid" type="button">בינוני</button>
-            <button class="diff-btn diff-hard" data-diff="hard" type="button">מאתגר<br><small>כיתות ה׳–ו׳</small></button>
+            <button class="diff-btn diff-easy" data-diff="easy" type="button">כיתה ג׳<br><small>קצב רגוע ועובדות פשוטות</small></button>
+            <button class="diff-btn diff-mid" data-diff="mid" type="button">כיתה ד׳<br><small>קצב בינוני</small></button>
+            <button class="diff-btn diff-hard" data-diff="hard" type="button">כיתות ה׳–ו׳<br><small>קצב מאתגר</small></button>
           </div>
+          <button class="btn learn-btn" id="btn-facts" type="button">אוסף עובדות (0 / 30)</button>
         </div>
       </div>
 
@@ -75,13 +78,38 @@
         </div>
       </div>
 
+      <div class="overlay" id="overlay-capsule">
+        <div class="panel panel-learn">
+          <div class="learn-kicker" id="capsule-kicker">כמוסת ידע</div>
+          <h2 id="capsule-title">גיליתם עובדת חלל!</h2>
+          <p class="fact-meta" id="capsule-headline"></p>
+          <div class="fact-box" id="capsule-text"></div>
+          <div class="panel-actions">
+            <button class="btn btn-primary" id="btn-capsule" type="button">המשך במשחק</button>
+          </div>
+        </div>
+      </div>
+
       <div class="overlay" id="overlay-over">
         <div class="panel">
           <h2>נגמרו החיים</h2>
           <p id="over-text"></p>
           <div class="panel-actions">
             <button class="btn btn-primary" id="btn-again" type="button">עוד סיבוב</button>
+            <button class="btn" id="btn-facts-over" type="button">אוסף עובדות (0 / 30)</button>
             <button class="btn btn-home" id="btn-home-3" type="button">חזרה לבית</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="overlay-facts">
+        <div class="panel panel-wide">
+          <h2>אוסף העובדות</h2>
+          <p id="facts-count">נאספו 0 מתוך 30</p>
+          <div class="collect-grid" id="facts-grid"></div>
+          <div class="collect-detail" id="facts-detail" hidden></div>
+          <div class="panel-actions">
+            <button class="btn btn-primary" id="btn-facts-close" type="button">סגירה</button>
           </div>
         </div>
       </div>
@@ -91,6 +119,7 @@
   <script src="../../js/storage.js"></script>
   <script src="../../js/audio.js"></script>
   <script src="../../js/shared.js"></script>
+  <script src="facts.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
